@@ -614,7 +614,7 @@ local function requireServer(name)
 	if SIM.context ~= "server" then error(name .. " solo puede llamarse desde el servidor", 3) end
 end
 local function ctxPlayer()
-	local id = tonumber(SIM.context:match("^client:(%d+)$"))
+	local id = tonumber(SIM.context:match("^client:(%-?%d+)$"))
 	if not id then return nil end
 	return SIM.playersById[id]
 end

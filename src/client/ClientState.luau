@@ -107,7 +107,7 @@ end
 
 -- userId del propietario del universo en el que esta el jugador, o nil si esta en el Hub
 function State.locationOwner()
-	local id = string.match(State.location(), "^u:(%d+)$")
+	local id = string.match(State.location(), "^u:(%-?%d+)$")
 	return id and tonumber(id) or nil
 end
 

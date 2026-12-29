@@ -51,7 +51,7 @@ def read(path):
 
 
 def node_from_path(name, path):
-    rel = os.path.relpath(path, ROOT)
+    rel = os.path.relpath(path, ROOT).replace(os.sep, "/")  # rutas portables (tambien en Windows)
     if os.path.isfile(path):
         _, kind = script_kind(os.path.basename(path))
         if kind is None:

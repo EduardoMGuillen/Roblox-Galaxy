@@ -2,7 +2,7 @@
 -- Todos los valores economicos son orientativos y se pueden ajustar aqui sin tocar la logica.
 local Config = {}
 
-Config.Version = "1.0.0"
+Config.Version = "1.1.0"
 
 -- Persistencia
 Config.Data = {
@@ -74,6 +74,10 @@ Config.GamePasses = {
 	VIP = 0, -- id de GamePass para titulo/insignia VIP (cosmetico)
 }
 
+-- Administradores: el dueño del juego siempre lo es (y, dentro de Studio, cualquiera que pruebe).
+-- Para dar permiso a alguien mas, añade aqui su UserId, p. ej. { 123456789, 987654321 }.
+Config.AdminUserIds = {}
+
 -- Tutorial
 Config.TutorialSteps = { "welcome", "open_capsule", "go_universe", "place_planet", "watch_production", "buy_upgrade", "done" }
 
@@ -81,6 +85,8 @@ Config.TutorialSteps = { "welcome", "open_capsule", "go_universe", "place_planet
 Config.DefaultSettings = {
 	Music = true,
 	Sfx = true,
+	MusicVolume = 100, -- porcentaje (0-100) sobre el volumen base de la musica
+	SfxVolume = 100, -- porcentaje (0-100) sobre el volumen base de cada efecto
 	ReducedEffects = false,
 	SkipCapsuleAnimation = false,
 	ShowOtherNames = true,

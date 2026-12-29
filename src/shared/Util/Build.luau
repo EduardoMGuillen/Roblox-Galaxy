@@ -106,6 +106,30 @@ function Build.ring(opts, props)
 	return parts
 end
 
+-- Aro giratorio: los segmentos van soldados a una raiz invisible anclada, asi que girarlo cuesta mover
+-- UNA sola pieza por fotograma. El cliente lo anima (atributo "Speed", radianes/s alrededor de Y).
+-- opts: CFrame (centro + inclinacion), Radius, Thickness, Segments, Color, Speed, Name, Parent
+function Build.gyro(opts)
+	local model = Instance.new("Model")
+	model.Name = opts.Name or "Gyro"
+	model:SetAttribute("Speed", opts.Speed or 0.6)
+	local root = Build.decor({ Name = "Root", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = opts.CFrame, Parent = model })
+	local t = opts.Thickness or 0.3
+	for _, seg in ipairs(Build.ring({ CFrame = opts.CFrame, Radius = opts.Radius, Width = t, Height = t, Segments = opts.Segments or 24 },
+		{ Name = "Segment", Color = opts.Color, Material = Enum.Material.Neon, Transparency = opts.Transparency or 0 })) do
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = root
+		weld.Part1 = seg
+		weld.Parent = seg
+		seg.Massless = true
+		seg.Anchored = false
+		seg.Parent = model
+	end
+	model.PrimaryPart = root
+	model.Parent = opts.Parent
+	return model
+end
+
 function Build.light(parent, color, range, brightness)
 	local light = Instance.new("PointLight")
 	light.Color = color

@@ -46,7 +46,7 @@ SIM.advance(0.5)
 -- abrir todos los paneles desde el HUD
 local hudButtons = { Inventory = "InventoryUI", Collection = "CollectionUI", Missions = "MissionUI", Trading = "TradingUI", Settings = "SettingsUI",
 	Upgrades = "UpgradeUI", Teleport = "TeleportUI", Shop = "ShopUI", Stats = "StatsUI", Leaderboard = "LeaderboardUI", Rebirth = "RebirthUI",
-	EventChip = "EventUI", OpenCapsule = "CapsuleUI" }
+	EventChip = "EventUI", OpenCapsule = "CapsuleUI", Systems = "GalaxyUI" }
 for button, panelName in pairs(hudButtons) do
 	click(root, button)
 	local f = panel(panelName)
@@ -66,7 +66,7 @@ end
 -- flujo: abrir capsula con los botones reales
 click(root, "OpenCapsule")
 local capsuleUI = panel("CapsuleUI")
-for _, def in ipairs({ "solar", "nebula", "galaxy", "cosmic", "infinity", "starter" }) do
+for _, def in ipairs({ "solar", "nebula", "galaxy", "cosmic", "infinity", "void", "titan", "extreme", "starter" }) do
 	click(capsuleUI, "Capsule_" .. def)
 end
 click(capsuleUI, "Open1")

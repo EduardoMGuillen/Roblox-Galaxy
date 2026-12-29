@@ -27,7 +27,8 @@ local current = nil -- { Owner, View, StarKey, Center }
 local planets = {} -- [slot] = { Model, Body, Def, Key, Tilt, Rainbow }
 local markers = {} -- [slot] = { Part, Kind }
 local spinners = {} -- { Model, Speed, CFrame } decoracion giratoria
-local staticFolder, planetFolder = nil, nil
+local staticFolder, planetFolder, systemsFolder = nil, nil, nil
+local satellites = {} -- sistemas secundarios: { Id, Frame, Scale, Folder, Data, Planets = { [slot] = entrada } }
 local boards = {}
 local slotsPanel = nil
 
@@ -44,7 +45,8 @@ local function clearAll()
 		gui:Destroy()
 	end
 	boards = {}
-	staticFolder, planetFolder = nil, nil
+	satellites = {}
+	staticFolder, planetFolder, systemsFolder = nil, nil, nil
 	current = nil
 end
 
@@ -56,13 +58,15 @@ local function orbitColor(view, theme)
 	return theme.Orbit
 end
 
-local function buildStar(view, theme, folder, low)
-	local center = view.Center
-	local radius = Config.World.StarRadius
+-- opts: Low (calidad baja), Mini (sistema secundario lejano: sin luces, particulas ni piezas animadas),
+--       Style (aura cosmetica de la estrella)
+local function buildStar(theme, center, radius, folder, opts)
+	opts = opts or {}
+	local mini = opts.Mini == true
+	local low = opts.Low == true or mini
+	local style = opts.Style
 	local star = Instance.new("Model")
 	star.Name = "Star"
-	local aura = view.Cosmetics and Defs.Cosmetics.ById[view.Cosmetics.StarAura or ""]
-	local style = aura and aura.Style or nil
 
 	if theme.BlackHole then
 		-- nucleo de gravedad: esfera negra con disco de acrecion y borde luminoso
@@ -71,13 +75,28 @@ local function buildStar(view, theme, folder, low)
 		Build.ball({ Position = center, Radius = radius * 0.9 }, { Name = "Lens", Color = theme.StarGlow, Material = Enum.Material.ForceField,
 			Transparency = 0.1, CanCollide = false, CanQuery = false, Parent = star })
 		local tilt = CFrame.new(center) * CFrame.Angles(math.rad(14), 0, math.rad(6))
+		local hasDisc = Assets.image("accretion") ~= ""
 		Build.cylinder({ CFrame = tilt, Radius = radius * 2.4, Height = 0.3 }, { Name = "Disc1", Color = theme.StarGlow, Material = Enum.Material.Neon,
-			Transparency = 0.45, CanCollide = false, CanQuery = false, Parent = star })
+			Transparency = hasDisc and 0.72 or 0.45, CanCollide = false, CanQuery = false, Parent = star })
 		Build.cylinder({ CFrame = tilt, Radius = radius * 3.3, Height = 0.2 }, { Name = "Disc2", Color = Color3.fromRGB(110, 50, 220),
-			Material = Enum.Material.Neon, Transparency = 0.75, CanCollide = false, CanQuery = false, Parent = star })
-		Build.ring({ CFrame = tilt, Radius = radius * 1.15, Width = 0.6, Height = 0.6, Segments = 36 },
+			Material = Enum.Material.Neon, Transparency = hasDisc and 0.9 or 0.75, CanCollide = false, CanQuery = false, Parent = star })
+		if hasDisc then
+			-- disco de acrecion texturizado que gira lentamente alrededor del nucleo
+			local plate = Build.decor({ Name = "AccretionDisc", Size = Vector3.new(radius * 7.4, 0.05, radius * 7.4), CFrame = tilt,
+				Transparency = 1, Parent = star })
+			for _, face in ipairs({ Enum.NormalId.Top, Enum.NormalId.Bottom }) do
+				local decal = Instance.new("Decal")
+				decal.Face = face
+				decal.Texture = Assets.image("accretion")
+				decal.Color3 = theme.StarGlow:Lerp(Color3.new(1, 1, 1), 0.35)
+				decal.Transparency = 0.08
+				decal.Parent = plate
+			end
+			if not mini then table.insert(spinners, { Part = plate, Speed = 0.22, Base = tilt }) end
+		end
+		Build.ring({ CFrame = tilt, Radius = radius * 1.15, Width = radius * 0.04, Height = radius * 0.04, Segments = mini and 18 or 36 },
 			{ Name = "Photon", Color = Color3.fromRGB(255, 220, 255), Material = Enum.Material.Neon, Parent = star })
-		Build.light(core, theme.StarGlow, 60, 3)
+		if not mini then Build.light(core, theme.StarGlow, 60, 3) end
 		if not low then
 			local emitter = Build.particles(core, { Color = ColorSequence.new(theme.StarGlow, Color3.fromRGB(90, 30, 200)), Rate = 30,
 				Speed = NumberRange.new(4, 9), Lifetime = NumberRange.new(1.5, 3), Size = Build.sizeSeq(2.2), RotSpeed = NumberRange.new(-160, 160) })
@@ -105,13 +124,29 @@ local function buildStar(view, theme, folder, low)
 			Transparency = 0.78, CanCollide = false, CanQuery = false, Parent = star })
 		Build.ball({ Position = center, Radius = radius * 1.5 }, { Name = "Halo", Color = theme.StarGlow, Material = Enum.Material.Neon,
 			Transparency = 0.92, CanCollide = false, CanQuery = false, Parent = star })
-		Build.light(core, theme.StarGlow, 60, 4)
+		if not mini then Build.light(core, theme.StarGlow, 60, 4) end
+		if not low and Assets.image("flare") ~= "" then
+			-- destello de cuatro puntas sobre la corona
+			local flare = Instance.new("BillboardGui")
+			flare.Name = "Flare"
+			flare.Size = UDim2.fromScale(radius * 11, radius * 11)
+			flare.LightInfluence = 0
+			flare.MaxDistance = 3000
+			flare.Parent = core
+			local image = Instance.new("ImageLabel")
+			image.BackgroundTransparency = 1
+			image.Size = UDim2.fromScale(1, 1)
+			image.Image = Assets.image("flare")
+			image.ImageColor3 = theme.StarGlow:Lerp(Color3.new(1, 1, 1), 0.5)
+			image.ImageTransparency = 0.62
+			image.Parent = flare
+		end
 		if Assets.image("glow") ~= "" then
 			local glow = Instance.new("BillboardGui")
 			glow.Name = "Glow"
 			glow.Size = UDim2.fromScale(radius * 7, radius * 7)
 			glow.LightInfluence = 0
-			glow.MaxDistance = 2000
+			glow.MaxDistance = 4000
 			glow.Parent = core
 			local image = Instance.new("ImageLabel")
 			image.BackgroundTransparency = 1
@@ -133,6 +168,9 @@ local function buildStar(view, theme, folder, low)
 	end
 
 	-- auras cosmeticas
+	if mini then
+		style = nil
+	end
 	if style == "halo" then
 		for i, tilt in ipairs({ 60, -60 }) do
 			local ringModel = Instance.new("Model")
@@ -157,11 +195,13 @@ local function buildStar(view, theme, folder, low)
 			local ringModel = Instance.new("Model")
 			ringModel.Name = "Ornament" .. i
 			local cf = CFrame.new(center) * CFrame.Angles(math.rad(t[1]), 0, math.rad(t[2]))
-			Build.ring({ CFrame = cf, Radius = radius * 1.7 + i * 3.2, Width = 0.7, Height = 0.7, Segments = 40 },
+			Build.ring({ CFrame = cf, Radius = radius * (1.7 + i * 0.21), Width = radius * 0.047, Height = radius * 0.047, Segments = mini and 18 or 40 },
 				{ Color = Color3.fromRGB(255, 215, 120), Material = Enum.Material.Neon, Parent = ringModel })
 			ringModel.WorldPivot = cf
 			ringModel.Parent = star
-			table.insert(spinners, { Model = ringModel, Speed = 0.12 * (i % 2 == 0 and -1 or 1), Base = cf })
+			if not mini then
+				table.insert(spinners, { Model = ringModel, Speed = 0.12 * (i % 2 == 0 and -1 or 1), Base = cf })
+			end
 		end
 	end
 	star.Parent = folder
@@ -298,6 +338,53 @@ local function removeMarker(slot)
 	end
 end
 
+-- Estela luminosa del color de la rareza. Los dos puntos van sobre el eje de giro para que la rotacion
+-- propia del planeta no la retuerza.
+local function addTrail(body, radius, color)
+	local ends = {}
+	for i, side in ipairs({ 1, -1 }) do
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "TrailEnd" .. i
+		attachment.Position = Vector3.new(0, side * radius * 0.45, 0)
+		attachment.Parent = body
+		ends[i] = attachment
+	end
+	local trail = Instance.new("Trail")
+	trail.Name = "OrbitTrail"
+	trail.Attachment0 = ends[1]
+	trail.Attachment1 = ends[2]
+	trail.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color)
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
+	trail.Lifetime = 3
+	trail.LightEmission = 1
+	trail.LightInfluence = 0
+	trail.FaceCamera = true
+	trail.Parent = body
+end
+
+-- Destello de energia al colocar (o evolucionar) un planeta: acompaña al planeta en su orbita
+local function arrivalEffect(entry, color)
+	local body = entry.Body
+	for i = 1, 2 do
+		local shell = Build.ball({ CFrame = body.CFrame, Radius = entry.Radius * 1.1 }, { Name = "Arrival", Color = i == 1 and color or Color3.new(1, 1, 1),
+			Material = Enum.Material.ForceField, Transparency = 0, CanCollide = false, CanQuery = false, CanTouch = false, Massless = true })
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = body
+		weld.Part1 = shell
+		weld.Parent = shell
+		shell.Anchored = false
+		shell.Parent = entry.Model
+		local size = entry.Radius * (i == 1 and 7 or 4.6)
+		ctx.Kit.tween(shell, i == 1 and 1.1 or 0.7, { Size = Vector3.new(size, size, size), Transparency = 1 })
+		task.delay(1.2, function() shell:Destroy() end)
+	end
+	local sparks = Build.particles(body, { Name = "ArrivalSparks", Color = ColorSequence.new(Color3.new(1, 1, 1), color), Rate = 0,
+		Speed = NumberRange.new(8, 18), Lifetime = NumberRange.new(0.6, 1.3), Size = Build.sizeSeq(entry.Radius * 0.35) })
+	sparks:Emit(45)
+	task.delay(1.6, function() sparks:Destroy() end)
+end
+
 local function addPlanet(slot, data, isOwner)
 	local def = Defs.Planets.ById[data.Id]
 	local low = settings().LowQuality
@@ -309,10 +396,150 @@ local function addPlanet(slot, data, isOwner)
 	local inst = { Id = data.Id, V = data.V or "none", E = data.E == true }
 	nameTag(model.PrimaryPart, Defs.Planets.displayName(def, data.E), "⚡ " .. Format.rate(Progression.planetRate(inst)), rarity.Color,
 		radius * PlanetVisual.extent(def, data.E) * 0.75 + 3)
+	-- luz de la estrella: un foco que acompaña al planeta desde el lado de la estrella le da un lado
+	-- diurno y otro nocturno (las PointLight no alcanzan las orbitas exteriores)
+	local lamp = nil
+	if not low and current then
+		local theme = Defs.Galaxy.ById[current.View.System].Theme
+		lamp = Build.decor({ Name = "SunLamp", Size = Vector3.new(1, 1, 1), Transparency = 1, CFrame = CFrame.new(current.Center), Parent = model })
+		local light = Instance.new("SpotLight")
+		light.Name = "Sunlight"
+		light.Face = Enum.NormalId.Front
+		light.Angle = 60
+		light.Range = math.min(60, radius * 7)
+		light.Brightness = 2.6
+		light.Color = theme.StarGlow:Lerp(Color3.new(1, 1, 1), 0.55)
+		light.Shadows = false
+		light.Parent = lamp
+	end
 	model.Parent = planetFolder
-	planets[slot] = { Model = model, Body = model.PrimaryPart, Def = def, Key = planetKey(data),
+	planets[slot] = { Model = model, Body = model.PrimaryPart, Def = def, Key = planetKey(data), Lamp = lamp, Radius = radius,
 		Tilt = CFrame.Angles(math.rad(12 + slot * 3), 0, math.rad(-8 + slot * 2)), Rainbow = model:GetAttribute("Rainbow") == true,
 		Surface = model:FindFirstChild("Surface"), Atmosphere = model:FindFirstChild("Atmosphere") }
+	if not low and not settings().ReducedEffects then
+		-- situarlo ya en su orbita: asi ni la estela ni el destello nacen en el origen del mundo
+		local entry = planets[slot]
+		local angle = Layout.orbitAngle(slot, def.OrbitSpeed, ctx.State.serverTime())
+		entry.Body.CFrame = CFrame.new(Layout.orbitPosition(current.Center, slot, angle)) * entry.Tilt
+		addTrail(entry.Body, radius, rarity.Color)
+		if current.Synced then arrivalEffect(entry, rarity.Color) end
+	end
+end
+
+---------------------------------------------------------------- sistemas secundarios
+-- Los sistemas que no estan activos se dibujan en miniatura al fondo del universo: su estrella, sus
+-- orbitas desbloqueadas y sus planetas girando. Para el propietario, los sistemas aun bloqueados se
+-- ven como una silueta tenue. Tocar uno permite viajar a el (o abre el panel de sistemas).
+local function systemLabel(part, title, subtitle, color, offsetY)
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "SystemTag"
+	billboard.Size = UDim2.fromOffset(250, 58)
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, offsetY, 0)
+	billboard.MaxDistance = 5000
+	billboard.LightInfluence = 0
+	billboard.Parent = part
+	local top = Build.label(billboard, title, { Size = UDim2.fromScale(1, 0.56), TextScaled = false, TextSize = 19, TextColor3 = color,
+		Font = Enum.Font.Michroma })
+	Build.stroke(top, Color3.fromRGB(4, 6, 18), 2, 0.05)
+	local bottom = Build.label(billboard, subtitle, { Size = UDim2.fromScale(1, 0.44), Position = UDim2.fromScale(0, 0.56), TextScaled = false,
+		TextSize = 14, TextColor3 = Color3.fromRGB(235, 240, 255), Font = Enum.Font.GothamBold })
+	Build.stroke(bottom, Color3.fromRGB(4, 6, 18), 2, 0.05)
+	return billboard
+end
+
+local function shortName(def)
+	return (string.gsub(def.Name, " System", ""))
+end
+
+local function buildSatellite(view, sysId, spot, data, low)
+	local def = Defs.Galaxy.ById[sysId]
+	local theme = def.Theme
+	local scale = Layout.SatelliteScale
+	local frame = Layout.satelliteCFrame(view.Center, spot)
+	local starRadius = Config.World.StarRadius * scale
+	local outer = Layout.outerRadius() * scale
+	local folder = Instance.new("Folder")
+	folder.Name = "System_" .. sysId
+	folder:SetAttribute("System", sysId)
+	folder:SetAttribute("Locked", data == nil)
+
+	local count = 0
+	if data then
+		buildStar(theme, frame.Position, starRadius, folder, { Mini = true, Low = low })
+		for slot = 1, math.min(data.Slots, Config.Economy.SlotsPerSystem) do
+			Build.ring({ CFrame = frame, Radius = Layout.orbitRadius(slot) * scale, Width = 0.8, Height = 0.2,
+				Segments = (low and 12 or 18) + slot * 2 }, { Name = "Orbit" .. slot, Color = theme.Orbit, Material = Enum.Material.Neon,
+				Transparency = 0.55, Parent = folder })
+		end
+		for _ in pairs(data.Planets) do
+			count = count + 1
+		end
+	else
+		-- silueta de un sistema todavia bloqueado
+		Build.ball({ Position = frame.Position, Radius = starRadius }, { Name = "GhostStar", Color = theme.StarGlow, Material = Enum.Material.Neon,
+			Transparency = 0.8, CanCollide = false, CanQuery = false, Parent = folder })
+		for _, slot in ipairs({ 2, 5, 8 }) do
+			Build.ring({ CFrame = frame, Radius = Layout.orbitRadius(slot) * scale, Width = 0.7, Height = 0.2, Segments = 22, Gap = 0.55 },
+				{ Name = "GhostOrbit" .. slot, Color = theme.Orbit, Material = Enum.Material.Neon, Transparency = 0.88, Parent = folder })
+		end
+	end
+
+	-- zona de toque (invisible) y cartel con el nombre
+	local node = Build.ball({ Position = frame.Position, Radius = outer * 0.85 }, { Name = "SystemNode", Transparency = 1, CanCollide = false,
+		CanTouch = false, Parent = folder })
+	local subtitle
+	if data then
+		subtitle = "Producción " .. Format.mult(def.Multiplier) .. "  ·  " .. count .. "/" .. data.Slots .. " órbitas"
+	else
+		subtitle = "🔒 Bloqueado  ·  Producción " .. Format.mult(def.Multiplier)
+	end
+	systemLabel(node, string.upper(shortName(def)), subtitle, data and theme.Accent or Color3.fromRGB(170, 180, 205), outer * 0.55 + 14)
+	folder.Parent = systemsFolder
+	return { Id = sysId, Frame = frame, Scale = scale, Folder = folder, Data = data, Planets = {}, Count = count }
+end
+
+local function syncSatellite(sat, data, low)
+	sat.Data = data
+	for slot = 1, Config.Economy.SlotsPerSystem do
+		local planet = data.Planets[Defs.Galaxy.slotKey(slot)]
+		local entry = sat.Planets[slot]
+		local key = planet and planetKey(planet) or nil
+		if entry and entry.Key ~= key then
+			entry.Model:Destroy()
+			sat.Planets[slot] = nil
+			entry = nil
+		end
+		if planet and not entry then
+			local def = Defs.Planets.ById[planet.Id]
+			local model = PlanetVisual.build(planet.Id, planet.V, planet.E, { Welded = true, Static = true, Distant = low,
+				Radius = Config.World.PlanetBaseRadius * def.Scale * sat.Scale })
+			model.Parent = sat.Folder
+			sat.Planets[slot] = { Model = model, Body = model.PrimaryPart, Def = def, Key = key,
+				Tilt = CFrame.Angles(math.rad(12 + slot * 3), 0, math.rad(-8 + slot * 2)) }
+		end
+	end
+end
+
+local function buildSatellites(view, isOwner, low)
+	local systems = view.Systems or {}
+	local spot = 0
+	for _, sysId in ipairs(Defs.Galaxy.Order) do
+		if sysId ~= view.System then
+			spot = spot + 1
+			local data = systems[sysId]
+			if data or isOwner then
+				table.insert(satellites, buildSatellite(view, sysId, spot, data, low))
+			end
+		end
+	end
+end
+
+local function syncSatellites(view, low)
+	local systems = view.Systems or {}
+	for _, sat in ipairs(satellites) do
+		local data = systems[sat.Id]
+		if data then syncSatellite(sat, data, low) end
+	end
 end
 
 local function addMarker(slot, kind, view)
@@ -440,9 +667,13 @@ local function buildSlotsPanel()
 		Color = C.Cyan })
 	local list = Kit.frame(panel, { Name = "List", Size = UDim2.new(1, -16, 0, 300), Position = UDim2.fromOffset(8, 36) })
 	Kit.listLayout(list, 4, false)
-	local cameraButton = Kit.button(panel, "📷 Vista orbital", "ghost", { Size = UDim2.new(1, -16, 0, 38), Position = UDim2.new(0, 8, 1, -46), TextSize = 13,
+	local cameraButton = Kit.button(panel, "📷 Órbita", "ghost", { Size = UDim2.new(0.5, -11, 0, 38), Position = UDim2.new(0, 8, 1, -46), TextSize = 13,
 		Props = { Name = "CameraToggle" } }, function()
 		if ctx.Camera then ctx.Camera.toggleOverview() end
+	end)
+	Kit.button(panel, "🌌 Galaxia", "ghost", { Size = UDim2.new(0.5, -11, 0, 38), Position = UDim2.new(0.5, 3, 1, -46), TextSize = 13,
+		Props = { Name = "GalaxyView" } }, function()
+		if ctx.Camera then ctx.Camera.toggleGalaxy() end
 	end)
 	-- en moviles el panel se pliega tras un boton para no tapar el universo
 	local toggle = Kit.button(root, "🪐 Órbitas", "cyan", { Size = UDim2.fromOffset(130, 40), Position = UDim2.new(1, -12, 0, 132),
@@ -526,8 +757,21 @@ Universe.refreshSlotsPanel = refreshSlotsPanel
 local function starKey(view)
 	local c = view.Cosmetics or {}
 	local s = settings()
+	-- la lista de sistemas (y sus orbitas desbloqueadas y ocupadas) forma parte de la clave: al
+	-- desbloquear un sistema o una orbita se reconstruye la escena
+	local systems = {}
+	for _, sysId in ipairs(Defs.Galaxy.Order) do
+		local data = view.Systems and view.Systems[sysId]
+		if data then
+			local count = 0
+			for _ in pairs(data.Planets) do
+				count = count + 1
+			end
+			table.insert(systems, sysId .. ":" .. tostring(data.Slots) .. ":" .. (sysId == view.System and 0 or count))
+		end
+	end
 	return view.System .. "|" .. tostring(view.Slots) .. "|" .. tostring(c.OrbitColor) .. "|" .. tostring(c.StarAura) .. "|" .. tostring(view.Plot)
-		.. "|" .. tostring(s.LowQuality) .. "|" .. tostring(s.ReducedEffects)
+		.. "|" .. tostring(s.LowQuality) .. "|" .. tostring(s.ReducedEffects) .. "|" .. table.concat(systems, ",")
 end
 
 local function render()
@@ -547,17 +791,24 @@ local function render()
 		staticFolder.Name = "Static"
 		planetFolder = Instance.new("Folder")
 		planetFolder.Name = "Planets"
-		buildStar(view, theme, staticFolder, low)
+		systemsFolder = Instance.new("Folder")
+		systemsFolder.Name = "Systems"
+		local aura = view.Cosmetics and Defs.Cosmetics.ById[view.Cosmetics.StarAura or ""]
+		buildStar(theme, view.Center, Config.World.StarRadius, staticFolder, { Low = low, Style = aura and aura.Style or nil })
 		buildOrbits(view, theme, staticFolder, low)
 		buildBackdrop(view, theme, staticFolder, low)
 		staticFolder.Parent = container
 		planetFolder.Parent = container
+		systemsFolder.Parent = container
 		current = { Owner = owner, View = view, StarKey = key, Center = view.Center }
+		buildSatellites(view, owner == player.UserId, low)
 		boardGui(view, "Board_Production")
 		boardGui(view, "Board_Universe")
 	end
 	current.View = view
 	syncPlanets(view)
+	current.Synced = true -- a partir de aqui, todo planeta que aparezca es una novedad y merece su destello
+	syncSatellites(view, settings().LowQuality == true)
 	updateBoards()
 	refreshSlotsPanel()
 end
@@ -571,6 +822,12 @@ local function onFrame()
 		local angle = Layout.orbitAngle(slot, entry.Def.OrbitSpeed, now)
 		local pos = Layout.orbitPosition(center, slot, angle)
 		entry.Body.CFrame = CFrame.new(pos) * entry.Tilt * CFrame.Angles(0, math.rad(entry.Def.RotationSpeed) * now % (math.pi * 2), 0)
+		if entry.Lamp then
+			local toStar = center - pos
+			if toStar.Magnitude > 0.01 then
+				entry.Lamp.CFrame = CFrame.lookAt(pos + toStar.Unit * (entry.Radius * 3.2), pos)
+			end
+		end
 		if entry.Rainbow then
 			local hue = (now * 0.08 + slot * 0.13) % 1
 			local color = Color3.fromHSV(hue, 0.5, 1)
@@ -583,8 +840,19 @@ local function onFrame()
 		local angle = Layout.orbitAngle(slot, 1, now)
 		entry.Part.CFrame = CFrame.new(Layout.orbitPosition(center, slot, angle))
 	end
+	-- sistemas secundarios: misma mecanica orbital, a escala y en su plano inclinado
+	for _, sat in ipairs(satellites) do
+		for slot, entry in pairs(sat.Planets) do
+			local angle = Layout.orbitAngle(slot, entry.Def.OrbitSpeed, now)
+			local r = Layout.orbitRadius(slot) * sat.Scale
+			local pos = sat.Frame * Vector3.new(math.cos(angle) * r, 0, math.sin(angle) * r)
+			entry.Body.CFrame = CFrame.new(pos) * entry.Tilt * CFrame.Angles(0, math.rad(entry.Def.RotationSpeed) * now % (math.pi * 2), 0)
+		end
+	end
 	for _, spinner in ipairs(spinners) do
-		if spinner.Model then
+		if spinner.Part then
+			spinner.Part.CFrame = spinner.Base * CFrame.Angles(0, now * spinner.Speed % (math.pi * 2), 0)
+		elseif spinner.Model then
 			spinner.Model:PivotTo(spinner.Base * CFrame.Angles(0, now * spinner.Speed % (math.pi * 2), 0))
 		elseif spinner.Pulse then
 			local s = spinner.Radius * (1.3 + 0.25 * math.sin(now * 1.4)) * 2
@@ -603,10 +871,30 @@ local function onPointer(screenPosition)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { planetFolder }
 	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 3000, params)
-	if not hit then return end
-	local part = hit.Instance
 	local view = current.View
 	local isOwner = view.Owner == player.UserId
+	if not hit then
+		-- nada del sistema activo bajo el puntero: ¿se ha tocado un sistema secundario?
+		if not isOwner or not systemsFolder then return end
+		params.FilterDescendantsInstances = { systemsFolder }
+		local far = Workspace:Raycast(ray.Origin, ray.Direction * 5000, params)
+		local folder = far and far.Instance:FindFirstAncestorOfClass("Folder")
+		local sysId = folder and folder:GetAttribute("System")
+		if not sysId then return end
+		local def = Defs.Galaxy.ById[sysId]
+		if folder:GetAttribute("Locked") then
+			ctx.UI.open("Galaxy")
+		else
+			ctx.UI.confirm({ Title = "Viajar a " .. def.Name, Icon = "🌌", Confirm = "Viajar", Style = "cyan",
+				Text = def.Description .. "\n\nEste sistema pasará al centro de tu universo para que puedas colocar planetas en él.",
+				OnConfirm = function()
+					local result = ctx.UI.request("SetActiveSystem", sysId)
+					if result.Ok and ctx.Audio then ctx.Audio.play("portal") end
+				end })
+		end
+		return
+	end
+	local part = hit.Instance
 	if part.Name == "SlotMarker" then
 		if not isOwner then return end
 		local slot = part:GetAttribute("Slot")

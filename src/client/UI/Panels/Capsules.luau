@@ -3,11 +3,12 @@
 return function(ctx, parent)
 	local Kit, State, Defs, Format, Progression, Theme = ctx.Kit, ctx.State, ctx.Defs, ctx.Format, ctx.Progression, ctx.Theme
 	local C = Theme.Colors
-	local frame, body = Kit.panel(parent, { Name = "CapsuleUI", Size = UDim2.fromOffset(900, 560), Title = "Capsule Station", Icon = "💊",
+	local frame, body = Kit.panel(parent, { Name = "CapsuleUI", Size = UDim2.fromOffset(980, 580), Title = "Capsule Station", Icon = "💊",
 		OnClose = function() ctx.UI.close() end })
 
-	local list = Kit.scroll(body, { Size = UDim2.new(0, 250, 1, 0), Padding = 6 })
-	local detail = Kit.frame(body, { Name = "Detail", Size = UDim2.new(1, -262, 1, 0), Position = UDim2.fromOffset(262, 0) })
+	-- escaparate: tres capsulas por fila, igual que en la Capsule Station del Hub
+	local list = Kit.scroll(body, { Size = UDim2.new(0, 400, 1, 0), Grid = UDim2.fromOffset(122, 158), Padding = 8 })
+	local detail = Kit.frame(body, { Name = "Detail", Size = UDim2.new(1, -414, 1, 0), Position = UDim2.fromOffset(414, 0) })
 
 	local selected = "starter"
 	local rows = {}
@@ -15,8 +16,8 @@ return function(ctx, parent)
 	local openButtons = {}
 	local priceLabel, reqLabel, titleLabel, descLabel, oddsHolder, variantLabel, previewHolder
 
-	titleLabel = Kit.label(detail, "", { Size = UDim2.new(1, 0, 0, 30), TextSize = 22, Font = Theme.Fonts.Black })
-	descLabel = Kit.label(detail, "", { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 30), TextSize = 13, Color = C.TextDim,
+	titleLabel = Kit.label(detail, "", { Size = UDim2.new(1, -60, 0, 30), TextSize = 22, Font = Theme.Fonts.Black })
+	descLabel = Kit.label(detail, "", { Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 30), TextSize = 13, Color = C.TextDim,
 		Font = Theme.Fonts.Body })
 	priceLabel = Kit.label(detail, "", { Size = UDim2.new(0.5, 0, 0, 26), Position = UDim2.fromOffset(0, 54), TextSize = 19, Color = C.Energy })
 	reqLabel = Kit.label(detail, "", { Size = UDim2.new(0.5, 0, 0, 26), Position = UDim2.new(0.5, 0, 0, 54), TextSize = 13,
@@ -28,6 +29,9 @@ return function(ctx, parent)
 	variantLabel = Kit.label(detail, "", { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 262), TextSize = 12, Color = C.TextDim,
 		Wrap = true, Font = Theme.Fonts.Body })
 	previewHolder = Kit.scroll(detail, { Size = UDim2.new(1, 0, 0, 112), Position = UDim2.fromOffset(0, 300), Horizontal = true, Padding = 6 })
+
+	local iconHolder = Kit.frame(detail, { Name = "Icon", Size = UDim2.fromOffset(48, 58), Position = UDim2.new(1, -48, 0, -2) })
+	local shownIcon = nil
 
 	local buttonRow = Kit.frame(detail, { Name = "Buttons", Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 1, -52) })
 	Kit.listLayout(buttonRow, 10, true)
@@ -58,11 +62,20 @@ return function(ctx, parent)
 		for _, item in ipairs(openButtons) do
 			local count = item.Count
 			local allowed = unlocked and count <= maxBatch
-			item.Button.Text = "Abrir x" .. count .. "\n⚡ " .. Format.number(unit * count)
+			item.Button.Text = "Abrir x" .. count .. "\n⚡ " .. Format.price(unit * count)
 			if count > maxBatch then item.Button.Text = "x" .. count .. " 🔒\nApertura Múltiple" end
 			Kit.setEnabled(item.Button, allowed and (State.Data.Energy or 0) >= unit * count and not busy)
 		end
-		priceLabel.Text = "⚡ " .. Format.number(unit) .. (unit < def.Price and ("  (antes " .. Format.number(def.Price) .. ")") or "")
+		priceLabel.Text = "⚡ " .. Format.price(unit) .. (unit < def.Price and ("  (antes " .. Format.price(def.Price) .. ")") or "")
+		for _, other in ipairs(Defs.Capsules.List) do
+			local item = rows[other.Id]
+			local otherPrice = price(other)
+			local open = State.Data.Systems[other.RequiresSystem] == true
+			item.Price.Text = "⚡ " .. Format.price(otherPrice)
+			item.Price.TextColor3 = (open and (State.Data.Energy or 0) >= otherPrice) and C.Energy or C.TextDim
+			item.Lock.Visible = not open
+			item.Veil.Visible = not open
+		end
 	end
 
 	local function showDetail()
@@ -107,27 +120,39 @@ return function(ctx, parent)
 			end
 		end
 		for id, row in pairs(rows) do
-			Kit.setStyle(row, id == selected and "cyan" or "ghost")
+			Kit.setStyle(row.Button, id == selected and "cyan" or "ghost")
+		end
+		if shownIcon ~= def.Id then
+			shownIcon = def.Id
+			Kit.clear(iconHolder)
+			Kit.bob(Kit.capsule(iconHolder, def, { Size = UDim2.fromOffset(28, 50), Position = UDim2.fromOffset(10, 4) }), 5)
 		end
 		updateButtons()
 	end
 
 	for index, def in ipairs(Defs.Capsules.List) do
-		local row = Kit.button(list, "", "ghost", { Size = UDim2.new(1, -4, 0, 62), Props = { LayoutOrder = index, Name = "Capsule_" .. def.Id } }, function()
+		local card = Kit.button(list, "", "ghost", { Props = { LayoutOrder = index, Name = "Capsule_" .. def.Id } }, function()
 			selected = def.Id
 			showDetail()
 		end)
-		local dot = Kit.box(row, def.Color, 0, { Size = UDim2.fromOffset(26, 40), Position = UDim2.fromOffset(10, 11) }, 13)
-		Kit.gradient(dot, Color3.new(1, 1, 1), def.CoreColor, 90)
-		Kit.label(row, def.Name, { Size = UDim2.new(1, -52, 0, 24), Position = UDim2.fromOffset(46, 8), TextSize = 15 })
-		Kit.label(row, "⚡ " .. Format.number(def.Price), { Size = UDim2.new(1, -52, 0, 20), Position = UDim2.fromOffset(46, 32), TextSize = 13,
-			Color = C.Energy }).Name = "Price"
-		rows[def.Id] = row
+		-- resplandor del color de la capsula detras del dibujo
+		local aura = Kit.box(card, def.Color, 0.72, { Name = "Aura", Size = UDim2.fromOffset(84, 84), Position = UDim2.new(0.5, 0, 0, 52),
+			AnchorPoint = Vector2.new(0.5, 0.5) }, 42)
+		Kit.stroke(aura, def.CoreColor, 1.5, 0.5)
+		Kit.capsule(card, def, { Name = "Pill", Size = UDim2.fromOffset(38, 76), Position = UDim2.new(0.5, 0, 0, 52), AnchorPoint = Vector2.new(0.5, 0.5) })
+		local veil = Kit.box(card, C.Dark, 0.45, { Name = "Veil", Size = UDim2.new(1, -8, 0, 96), Position = UDim2.fromOffset(4, 4), Visible = false }, 8)
+		local lock = Kit.label(card, "🔒", { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 32), TextSize = 28,
+			AlignX = Enum.TextXAlignment.Center, Props = { Name = "Lock", Visible = false } })
+		Kit.label(card, def.Name, { Size = UDim2.new(1, -6, 0, 22), Position = UDim2.fromOffset(3, 104), TextSize = 12,
+			AlignX = Enum.TextXAlignment.Center, Stroke = true })
+		local priceTag = Kit.label(card, "", { Size = UDim2.new(1, -8, 0, 22), Position = UDim2.fromOffset(4, 128), TextSize = 15, Color = C.Energy,
+			AlignX = Enum.TextXAlignment.Center, Stroke = true, Props = { Name = "Price" } })
+		rows[def.Id] = { Button = card, Price = priceTag, Lock = lock, Veil = veil }
 	end
 
 	for index, count in ipairs(Defs.Config.Capsules.BatchSizes) do
 		local button
-		button = Kit.button(buttonRow, "", index == 1 and "primary" or "cyan", { Size = UDim2.fromOffset(index == 1 and 230 or 180, 52), TextSize = 14,
+		button = Kit.button(buttonRow, "", index == 1 and "primary" or "cyan", { Size = UDim2.fromOffset(index == 1 and 186 or 162, 52), TextSize = 14,
 			Props = { LayoutOrder = index, Name = "Open" .. count } }, function()
 			if busy then return end
 			busy = true

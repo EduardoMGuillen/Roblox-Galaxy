@@ -1,7 +1,7 @@
 -- PlanetDefinitions: catalogo de planetas (datos, no scripts).
 -- Los 15 planetas del manual conservan nombre, rareza, tipo y produccion de referencia.
 -- Se añaden 10 mundos complementarios (lunas y planetas de sistemas avanzados) para dar contenido
--- a las colecciones de Nebula, Void, Celestial e Infinity.
+-- a las colecciones de Nebula, Void, Celestial e Infinity, y 9 de las cápsulas finales.
 --
 -- Campos: Id, Name, Description, Rarity, Elements (lista), TypeLabel, System (coleccion a la que pertenece),
 -- Base (BaseEnergyPerSecond), CollectionValue, ModelKey, Scale, RotationSpeed (grados/s), OrbitSpeed (factor),
@@ -20,7 +20,7 @@ local LIST = {
 		Id = "terra", Name = "Terra", Rarity = "common", Elements = { "rocky" }, TypeLabel = "Rocoso / terrestre",
 		System = "solar", Base = 10, Scale = 1.0, RotationSpeed = 14, OrbitSpeed = 1.0,
 		Description = "Mundo terrestre azul y verde, con océanos, continentes y nubes. Tu primer hogar.",
-		Visual = { Texture = "terra", Color = rgb(52, 120, 200), Material = "Grass", Atmosphere = rgb(110, 190, 255),
+		Visual = { Texture = "terra_clear", Color = rgb(52, 120, 200), Material = "Grass", Atmosphere = rgb(110, 190, 255),
 			Clouds = true },
 	},
 	{
@@ -98,14 +98,14 @@ local LIST = {
 		Id = "noctis", Name = "Noctis", Rarity = "rare", Elements = { "dark" }, TypeLabel = "Oscuro",
 		System = "void", Base = 52, Scale = 0.95, RotationSpeed = 7, OrbitSpeed = 1.05,
 		Description = "Mundo de obsidiana que absorbe la luz; solo su borde delata su presencia.",
-		Visual = { Texture = "rocanox", Tint = rgb(60, 55, 90), Color = rgb(30, 28, 48), Material = "Basalt",
+		Visual = { Texture = "redworld", Tint = rgb(88, 70, 150), Color = rgb(30, 28, 48), Material = "Basalt",
 			Atmosphere = rgb(120, 80, 255), Glow = rgb(110, 70, 255) },
 	},
 	{
 		Id = "umbra", Name = "Umbra", Rarity = "epic", Elements = { "dark", "gas" }, TypeLabel = "Oscuro / gaseoso",
 		System = "void", Base = 85, Scale = 1.3, RotationSpeed = 16, OrbitSpeed = 0.8,
 		Description = "Gigante de sombras con tormentas púrpuras que giran en silencio.",
-		Visual = { Texture = "nebulon", Tint = rgb(120, 70, 170), Color = rgb(50, 25, 85), Material = "Glass",
+		Visual = { Texture = "gas_grey", Tint = rgb(150, 85, 215), Color = rgb(50, 25, 85), Material = "Glass",
 			Atmosphere = rgb(160, 70, 255), Glow = rgb(140, 60, 240),
 			Rings = { { Inner = 1.45, Outer = 1.52, Color = rgb(170, 90, 255), Tilt = -20, Alpha = 0.1, Line = true } } },
 	},
@@ -155,7 +155,7 @@ local LIST = {
 		Id = "seraphim", Name = "Seraphim", Rarity = "legendary", Elements = { "celestial" }, TypeLabel = "Celestial",
 		System = "celestial", Base = 135, Scale = 1.2, RotationSpeed = 14, OrbitSpeed = 0.85,
 		Description = "Mundo de mármol blanco y oro, rodeado por tres anillos ornamentales.",
-		Visual = { Texture = "aureon", Tint = rgb(255, 245, 225), Color = rgb(250, 240, 215), Material = "Marble",
+		Visual = { Texture = "venus", Tint = rgb(255, 248, 232), Color = rgb(250, 240, 215), Material = "Marble",
 			Atmosphere = rgb(255, 240, 190), Glow = rgb(255, 230, 160),
 			Rings = { { Inner = 1.4, Outer = 1.47, Color = rgb(255, 215, 120), Tilt = 0, Alpha = 0.05, Line = true },
 				{ Inner = 1.65, Outer = 1.72, Color = rgb(255, 215, 120), Tilt = 55, Alpha = 0.05, Line = true },
@@ -165,7 +165,7 @@ local LIST = {
 		Id = "aurelia", Name = "Aurelia", Rarity = "mythic", Elements = { "celestial", "energy" }, TypeLabel = "Celestial / energía",
 		System = "celestial", Base = 165, Scale = 1.25, RotationSpeed = 18, OrbitSpeed = 0.8,
 		Description = "Corona viviente de oro líquido cuyo resplandor alimenta sistemas enteros.",
-		Visual = { Texture = "sun", Tint = rgb(255, 190, 90), Color = rgb(255, 180, 60), Material = "Neon",
+		Visual = { Texture = "sun_orange", Tint = rgb(255, 225, 150), Color = rgb(255, 180, 60), Material = "Neon",
 			Atmosphere = rgb(255, 215, 120), Glow = rgb(255, 200, 80), Particles = "energy", Emissive = true,
 			Rings = { { Inner = 1.5, Outer = 2.4, Color = rgb(255, 225, 150), Tilt = 30, Alpha = 0.3 } } },
 	},
@@ -174,7 +174,7 @@ local LIST = {
 		Id = "paradox", Name = "Paradox", Rarity = "mythic", Elements = { "quantum", "cosmic" }, TypeLabel = "Cuántico / cósmico",
 		System = "infinity", Base = 185, Scale = 1.15, RotationSpeed = 30, OrbitSpeed = 1.1,
 		Description = "Planeta que existe en dos dimensiones a la vez; sus anillos giran en sentidos imposibles.",
-		Visual = { Texture = "quantum", Tint = rgb(190, 150, 255), Color = rgb(120, 80, 255), Material = "Glass",
+		Visual = { Texture = "alien", Tint = rgb(170, 235, 255), Color = rgb(120, 80, 255), Material = "Glass",
 			Atmosphere = rgb(120, 255, 255), Glow = rgb(150, 110, 255), Particles = "energy",
 			Rings = { { Inner = 1.5, Outer = 1.58, Color = rgb(120, 255, 255), Tilt = 70, Alpha = 0.05, Line = true },
 				{ Inner = 1.5, Outer = 1.58, Color = rgb(255, 110, 255), Tilt = -70, Alpha = 0.05, Line = true },
@@ -184,7 +184,7 @@ local LIST = {
 		Id = "infinitum", Name = "Infinitum", Rarity = "mythic", Elements = { "cosmic" }, TypeLabel = "Cósmico",
 		System = "infinity", Base = 210, Scale = 1.35, RotationSpeed = 16, OrbitSpeed = 0.7,
 		Description = "Una galaxia entera comprimida en un mundo: el premio de los coleccionistas pacientes.",
-		Visual = { Texture = "singularity", Tint = rgb(170, 210, 255), Color = rgb(60, 90, 220), Material = "Neon",
+		Visual = { Texture = "ocean", Tint = rgb(205, 220, 255), Color = rgb(60, 90, 220), Material = "Neon",
 			Atmosphere = rgb(160, 200, 255), Glow = rgb(140, 180, 255), Particles = "stardust",
 			Rings = { { Inner = 1.4, Outer = 2.5, Color = rgb(170, 200, 255), Tilt = 12, Alpha = 0.35 } } },
 	},
@@ -218,6 +218,90 @@ local LIST = {
 			Rings = { { Inner = 1.5, Outer = 1.57, Color = rgb(170, 255, 240), Tilt = 20, Alpha = 0.05, Line = true } } },
 		Secret = { Hint = "Solo quien haya catalogado todos los mundos conocidos verá el cénit.",
 			Condition = { Type = "DiscoverAllNonSecret" } },
+	},
+	---------------------------------------------------------------- CÁPSULAS FINALES (Void, Titan, Extreme)
+	-- Endgame = true: salen en el índice, pero no se exigen para completar la colección Infinity ni
+	-- para el secreto Zenith (así nadie pierde progreso que ya tenía).
+	{
+		Id = "abyssal", Name = "Abyssal", Rarity = "mythic", Elements = { "dark", "gas" }, TypeLabel = "Abismo", Endgame = true,
+		System = "infinity", Base = 270, Scale = 1.25, RotationSpeed = 18, OrbitSpeed = 0.9,
+		Description = "Océano de sombra líquida: cuanto más miras, más profundo parece.",
+		Visual = { Texture = "ocean", Tint = rgb(130, 80, 230), Color = rgb(45, 20, 110), Material = "Glass",
+			Atmosphere = rgb(130, 60, 255), Glow = rgb(130, 60, 255), Particles = "vortex",
+			Rings = { { Inner = 1.45, Outer = 1.53, Color = rgb(170, 100, 255), Tilt = 28, Alpha = 0.05, Line = true } } },
+	},
+	{
+		Id = "nihilus", Name = "Nihilus", Rarity = "mythic", Elements = { "dark", "gravity" }, TypeLabel = "Vacío", Endgame = true,
+		System = "infinity", Base = 320, Scale = 1.15, RotationSpeed = 34, OrbitSpeed = 1.05,
+		Description = "Un mundo hecho de ausencia. Sus anillos son lo único que recuerda que existe.",
+		Visual = { Texture = "cosmic", Tint = rgb(150, 110, 235), Color = rgb(24, 12, 48), Material = "Basalt",
+			Atmosphere = rgb(200, 120, 255), Glow = rgb(170, 80, 255), Particles = "stardust",
+			Rings = { { Inner = 1.4, Outer = 2.3, Color = rgb(140, 70, 255), Tilt = -18, Alpha = 0.35 },
+				{ Inner = 2.45, Outer = 2.52, Color = rgb(235, 180, 255), Tilt = -18, Alpha = 0.05, Line = true } } },
+	},
+	{
+		Id = "oblivion", Name = "Oblivion", Rarity = "secret", Elements = { "gravity", "dark" }, TypeLabel = "Horizonte de sucesos",
+		Endgame = true, System = "infinity", Base = 450, Scale = 1.3, RotationSpeed = 46, OrbitSpeed = 0.8,
+		Description = "Un agujero negro que aprendió a orbitar. Ni la luz ni los recuerdos escapan de él.",
+		Visual = { Texture = "singularity", Tint = rgb(70, 45, 110), Color = rgb(6, 4, 14), Material = "SmoothPlastic",
+			Atmosphere = rgb(255, 170, 255), Glow = rgb(210, 110, 255), Particles = "vortex",
+			Rings = { { Inner = 1.3, Outer = 2.3, Color = rgb(255, 150, 90), Tilt = 12, Alpha = 0.2 },
+				{ Inner = 1.24, Outer = 1.3, Color = rgb(255, 240, 255), Tilt = 90, Alpha = 0, Line = true } } },
+	},
+	{
+		Id = "titanus", Name = "Titanus", Rarity = "mythic", Elements = { "rocky", "energy" }, TypeLabel = "Titánico", Endgame = true,
+		System = "infinity", Base = 500, Scale = 1.6, RotationSpeed = 8, OrbitSpeed = 0.75,
+		Description = "Coloso de bronce y roca. Sus montañas son más altas que algunas lunas.",
+		Visual = { Texture = "rocanox", Tint = rgb(255, 190, 120), Color = rgb(170, 105, 55), Material = "Slate", Bumps = 14,
+			Atmosphere = rgb(255, 180, 90), Glow = rgb(255, 160, 70), Particles = "embers",
+			Rings = { { Inner = 1.6, Outer = 1.72, Color = rgb(255, 200, 110), Tilt = 16, Alpha = 0.05, Line = true } } },
+	},
+	{
+		Id = "colossus", Name = "Colossus", Rarity = "mythic", Elements = { "gas", "fire" }, TypeLabel = "Gigante ardiente", Endgame = true,
+		System = "infinity", Base = 600, Scale = 1.65, RotationSpeed = 24, OrbitSpeed = 0.7,
+		Description = "El gigante gaseoso más grande conocido, con tormentas de fuego que duran milenios.",
+		Visual = { Texture = "jovian", Tint = rgb(255, 150, 95), Color = rgb(235, 120, 60), Material = "Sand",
+			Atmosphere = rgb(255, 130, 60), Glow = rgb(255, 120, 50), Particles = "embers",
+			Rings = { { Inner = 1.3, Outer = 1.95, Color = rgb(255, 185, 110), Tilt = -14, Alpha = 0.25 } } },
+	},
+	{
+		Id = "hyperion", Name = "Hyperion", Rarity = "secret", Elements = { "celestial", "crystal" }, TypeLabel = "Titán de luz",
+		Endgame = true, System = "infinity", Base = 850, Scale = 1.4, RotationSpeed = 15, OrbitSpeed = 0.85,
+		Description = "El corazón cristalizado del primer titán. Todavía late.",
+		Visual = { Texture = "aureon", Tint = rgb(255, 225, 150), Color = rgb(255, 190, 80), Material = "Neon",
+			Atmosphere = rgb(255, 230, 150), Glow = rgb(255, 210, 100), Particles = "energy", Emissive = true,
+			Shards = { Count = 22, Color = rgb(255, 225, 140), Length = 0.6 },
+			Rings = { { Inner = 1.95, Outer = 2.04, Color = rgb(255, 240, 190), Tilt = 24, Alpha = 0, Line = true } } },
+	},
+	{
+		Id = "extremis", Name = "Extremis", Rarity = "mythic", Elements = { "fire", "energy" }, TypeLabel = "Extremo", Endgame = true,
+		System = "infinity", Base = 950, Scale = 1.3, RotationSpeed = 38, OrbitSpeed = 1.15,
+		Description = "Todo al máximo: temperatura, presión y velocidad. No apto para turistas.",
+		Visual = { Texture = "inferno", Tint = rgb(255, 95, 120), Color = rgb(255, 40, 60), Material = "CrackedLava",
+			Atmosphere = rgb(255, 60, 90), Glow = rgb(255, 50, 80), Particles = "embers",
+			Rings = { { Inner = 1.45, Outer = 1.55, Color = rgb(255, 80, 100), Tilt = 40, Alpha = 0, Line = true },
+				{ Inner = 1.45, Outer = 1.55, Color = rgb(255, 225, 110), Tilt = -40, Alpha = 0, Line = true } } },
+	},
+	{
+		Id = "omega", Name = "Omega", Rarity = "mythic", Elements = { "quantum", "cosmic" }, TypeLabel = "El último mundo", Endgame = true,
+		System = "infinity", Base = 1200, Scale = 1.35, RotationSpeed = 28, OrbitSpeed = 0.9,
+		Description = "El final de todas las cosas, visto desde una distancia segura.",
+		Visual = { Texture = "alien", Tint = rgb(255, 110, 215), Color = rgb(200, 30, 150), Material = "Glass",
+			Atmosphere = rgb(255, 90, 200), Glow = rgb(255, 80, 190), Particles = "energy",
+			Rings = { { Inner = 1.45, Outer = 1.53, Color = rgb(255, 120, 220), Tilt = 0, Alpha = 0, Line = true },
+				{ Inner = 1.75, Outer = 1.83, Color = rgb(255, 220, 120), Tilt = 60, Alpha = 0, Line = true },
+				{ Inner = 2.05, Outer = 2.13, Color = rgb(255, 255, 255), Tilt = -60, Alpha = 0, Line = true } } },
+	},
+	{
+		Id = "genesis", Name = "Genesis", Rarity = "secret", Elements = { "celestial", "cosmic", "energy" }, TypeLabel = "El origen",
+		Endgame = true, System = "infinity", Base = 2000, Scale = 1.35, RotationSpeed = 20, OrbitSpeed = 0.8,
+		Description = "El primer mundo que existió. Todos los demás planetas son su eco.",
+		Visual = { Texture = "sun", Tint = rgb(255, 250, 240), Color = rgb(255, 245, 225), Material = "Neon",
+			Atmosphere = rgb(255, 255, 255), Glow = rgb(255, 245, 210), Particles = "energy", Emissive = true,
+			Rings = { { Inner = 1.4, Outer = 1.48, Color = rgb(120, 255, 255), Tilt = 15, Alpha = 0, Line = true },
+				{ Inner = 1.65, Outer = 1.73, Color = rgb(255, 120, 230), Tilt = 75, Alpha = 0, Line = true },
+				{ Inner = 1.9, Outer = 1.98, Color = rgb(255, 215, 110), Tilt = -45, Alpha = 0, Line = true },
+				{ Inner = 2.1, Outer = 2.4, Color = rgb(255, 255, 255), Tilt = 15, Alpha = 0.3 } } },
 	},
 }
 
@@ -255,11 +339,11 @@ function Planets.displayName(def, evolved)
 	return def.Name
 end
 
--- Planetas no secretos de un sistema (los que cuentan para "completar la coleccion")
+-- Planetas de un sistema que cuentan para "completar la coleccion" (ni secretos ni Endgame)
 function Planets.collectionOf(systemId)
 	local out = {}
 	for _, def in ipairs(Planets.BySystem[systemId] or {}) do
-		if def.Rarity ~= "secret" then table.insert(out, def) end
+		if def.Rarity ~= "secret" and not def.Endgame then table.insert(out, def) end
 	end
 	return out
 end

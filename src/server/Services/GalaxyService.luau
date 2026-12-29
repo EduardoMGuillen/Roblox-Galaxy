@@ -29,6 +29,7 @@ local function unlockSystem(player, systemId)
 	S.PlayerService.sync(player, "Slots", systemId)
 	S.MissionService.refresh(player)
 	S.ProductionService.recalc(player)
+	S.UniverseService.publish(player) -- el sistema nuevo aparece en el universo
 	S.PlayerService.notify(player, "system", "¡" .. def.Name .. " desbloqueado! " .. def.Introduces)
 	return true, { System = systemId }
 end

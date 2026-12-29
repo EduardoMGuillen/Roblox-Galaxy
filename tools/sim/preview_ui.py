@@ -13,7 +13,8 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT_PATHS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
+FONT_PATHS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+              "C:/Windows/Fonts/seguisb.ttf", "C:/Windows/Fonts/arialbd.ttf"]
 _fonts = {}
 
 
@@ -137,6 +138,8 @@ def paint(ctx, item, origin_y):
                 return
     d = ctx.draw
     alpha = int(255 * (1 - node.get("bgT", 1)))
+    if grad:
+        alpha = int(alpha * (1 - grad.get("gT", 0)))
     if alpha > 0:
         col = node["bg"]
         if grad:

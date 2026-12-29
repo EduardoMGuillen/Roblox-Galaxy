@@ -87,7 +87,7 @@ end
 
 function Progression.allNonSecretDiscovered(profile)
 	for _, def in ipairs(Planets.List) do
-		if def.Rarity ~= "secret" and not profile.Discovered[def.Id] then return false end
+		if def.Rarity ~= "secret" and not def.Endgame and not profile.Discovered[def.Id] then return false end
 	end
 	return true
 end

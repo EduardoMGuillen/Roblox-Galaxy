@@ -227,8 +227,8 @@ end
 function TradingService.Init(services)
 	S = services
 	Net.event("TradeUpdate")
-	Net.handle("RequestTrade", { Args = { { "integer", Min = 1, Max = 1e15 } }, Cooldown = 2 }, request)
-	Net.handle("RespondTrade", { Args = { { "integer", Min = 1, Max = 1e15 }, { "boolean" } }, Cooldown = 0.3 }, respond)
+	Net.handle("RequestTrade", { Args = { { "integer", Min = -1e15, Max = 1e15 } }, Cooldown = 2 }, request)
+	Net.handle("RespondTrade", { Args = { { "integer", Min = -1e15, Max = 1e15 }, { "boolean" } }, Cooldown = 0.3 }, respond)
 	Net.handle("TradeAction", { Args = { { "string", Max = 12 }, { "string", Max = 16, Optional = true } }, Cooldown = 0.1 }, action)
 	Net.handle("ConfirmTrade", { Cooldown = 0.3 }, confirm)
 	S.PlayerService.onLeaving(function(player)

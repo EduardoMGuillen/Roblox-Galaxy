@@ -85,19 +85,30 @@ local function hex(color)
 	return string.format("#%02X%02X%02X", math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5))
 end
 
+-- El tablero muestra tres capsulas por pagina (una fila de la Capsule Station) y va rotando.
+local ODDS_PER_PAGE = 3
+local oddsPage = 1
+
+local function oddsPages()
+	return math.ceil(#Defs.Capsules.List / ODDS_PER_PAGE)
+end
+
 local function updateOdds()
 	local label = boardLabels.Board_Odds
 	if not label then return end
-	local lines = { "<font size=\"44\"><b>CAPSULE PROBABILITIES</b></font>  <font color=\"#A0AFD2\">probabilidades reales</font>" }
-	for _, def in ipairs(Defs.Capsules.List) do
+	local lines = { "<font size=\"46\"><b>CAPSULE PROBABILITIES</b></font>",
+		"<font color=\"#A0AFD2\" size=\"28\">probabilidades reales · página " .. oddsPage .. " / " .. oddsPages() .. "</font>" }
+	local first = (oddsPage - 1) * ODDS_PER_PAGE + 1
+	for index = first, math.min(first + ODDS_PER_PAGE - 1, #Defs.Capsules.List) do
+		local def = Defs.Capsules.List[index]
 		local parts = {}
 		for _, entry in ipairs(Defs.Capsules.oddsList(def, Defs.Rarities.Order)) do
 			local rarity = Defs.Rarities.ById[entry.Rarity]
 			table.insert(parts, "<font color=\"" .. hex(rarity.Color) .. "\">" .. rarity.Icon .. " " .. rarity.Name .. " " .. Format.percent(entry.Chance)
 				.. "</font>")
 		end
-		table.insert(lines, "<font color=\"" .. hex(def.Color) .. "\"><b>" .. def.Name .. "</b></font>  ⚡" .. Format.number(def.Price))
-		table.insert(lines, "   " .. table.concat(parts, "   "))
+		table.insert(lines, "<font color=\"" .. hex(def.Color) .. "\"><b>" .. def.Name .. "</b></font>  ⚡" .. Format.price(def.Price))
+		table.insert(lines, "<font size=\"30\">" .. table.concat(parts, "   ") .. "</font>")
 	end
 	label.Text = table.concat(lines, "\n")
 end
@@ -158,6 +169,14 @@ local function collectAnimated()
 			if capsule then
 				table.insert(animated, { Model = capsule, Base = capsule:GetPivot(), Kind = "bob", Phase = index * 1.3 })
 			end
+			if machine:IsA("Model") then
+				for _, gyro in ipairs(machine:GetChildren()) do
+					local root = gyro.Name == "Gyro" and gyro:FindFirstChild("Root")
+					if root then
+						table.insert(animated, { Root = root, Base = root.CFrame, Kind = "gyro", Speed = gyro:GetAttribute("Speed") or 0.5 })
+					end
+				end
+			end
 		end
 	end
 end
@@ -165,8 +184,14 @@ end
 local function animate()
 	if ctx.State.locationOwner() ~= nil then return end
 	local t = os.clock()
+	local still = (ctx.State.Data.Settings or {}).LowQuality == true
 	for _, item in ipairs(animated) do
-		if item.Kind == "spin" then
+		if item.Kind == "gyro" then
+			-- gira alrededor del eje vertical del mundo conservando su inclinacion
+			if not still then
+				item.Root.CFrame = CFrame.new(item.Base.Position) * CFrame.Angles(0, t * item.Speed % (math.pi * 2), 0) * item.Base.Rotation
+			end
+		elseif item.Kind == "spin" then
 			item.Model:PivotTo(item.Base * CFrame.Angles(0, t * item.Speed % (math.pi * 2), 0))
 		else
 			item.Model:PivotTo(item.Base * CFrame.new(0, math.sin(t * 1.6 + item.Phase) * 0.35, 0) * CFrame.Angles(0, t * 0.8 % (math.pi * 2), 0))
@@ -230,7 +255,7 @@ function Hub.init(context)
 
 	ProximityPromptService.PromptTriggered:Connect(onPrompt)
 
-	boardLabel("Board_Odds", 30)
+	boardLabel("Board_Odds", 40)
 	boardLabel("Board_Leaderboard", 38)
 	boardLabel("Board_Event", 30)
 	updateOdds()
@@ -252,6 +277,8 @@ function Hub.init(context)
 			cycle = 0
 			leaderboardIndex = leaderboardIndex % #LEADERBOARD + 1
 			updateLeaderboard()
+			oddsPage = oddsPage % oddsPages() + 1
+			updateOdds()
 		end
 	end)
 

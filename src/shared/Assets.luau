@@ -30,6 +30,14 @@ Assets.Textures = {
 	sun = 133964586422832,
 	cosmic = 14113890780, -- capa de la variante Cosmic
 	clouds = 11025160997, -- capa de nubes con transparencia
+	-- mapas propios para los mundos que antes compartian textura con otro planeta
+	terra_clear = 15297215603, -- Tierra sin nubes (las nubes van en su propia capa)
+	venus = 5184984804, -- nubes crema (Seraphim)
+	alien = 81055992483777, -- remolinos verdes (Paradox, teñido)
+	redworld = 9869383464, -- mundo rojo con remolinos (Noctis, teñido)
+	ocean = 73942826163681, -- oceano azul oscuro con remolinos (Infinitum)
+	sun_orange = 13377030499, -- superficie estelar naranja (Aurelia)
+	gas_grey = 14167217029, -- bandas de gigante gaseoso en grises, para teñir (Umbra)
 }
 
 -- Imagenes con transparencia
@@ -41,6 +49,9 @@ Assets.Images = {
 	smoke = 6835347835, -- nube suave (nebulosas)
 	galaxy = 125791123364516, -- galaxia espiral
 	nebula = 14135223682, -- nebulosa rosa/azul
+	ring_thin = 97275863438704, -- anillos finos multiples (se tiñen)
+	rim = 12914395250, -- halo de atmosfera con el centro transparente (se tiñe)
+	accretion = 74443382753022, -- disco de acrecion visto desde arriba (se tiñe)
 }
 
 -- Skybox de nebulosa azul-violeta para el espacio profundo

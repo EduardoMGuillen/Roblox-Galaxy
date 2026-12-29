@@ -98,6 +98,10 @@ local function dump(inst)
 		node.g0 = color(k[1].Value)
 		node.g1 = color(k[#k].Value)
 		node.rot = inst.Rotation
+		-- transparencia media del degradado (rayos y brillos son casi invisibles salvo en una franja)
+		local sum, points = 0, inst.Transparency.Keypoints
+		for _, point in ipairs(points) do sum = sum + point.Value end
+		node.gT = sum / #points
 	end
 	for _, c in ipairs(inst:GetChildren()) do
 		local ccls = rawget(c, "__class")
@@ -121,7 +125,7 @@ end
 local root = gui.MainHUD.Root
 shot("hud_universe")
 local order = { "Inventory", "OpenCapsule", "Upgrades", "Rebirth", "Collection", "Missions", "Stats", "Shop", "Teleport", "Leaderboard",
-	"EventChip", "Settings", "Trading" }
+	"EventChip", "Settings", "Trading", "Admin" }
 for _, name in ipairs(order) do
 	SIM.click(root:FindFirstChild(name, true))
 	SIM.advance(0.6)
@@ -144,6 +148,23 @@ SIM.advance(0.5)
 SIM.click(gui.Panels.Root.CapsuleUI:FindFirstChild("Open1", true))
 SIM.advance(4)
 shot("capsule_result")
+-- apertura x10 de una capsula final y panel con las nueve capsulas disponibles
+SIM.click(gui.Overlay.Root:FindFirstChild("Keep", true))
+SIM.run("server", function()
+	local profile = PlayerService.profile(p)
+	profile.Upgrades.core_multi = 2
+	profile.Systems.infinity = true
+	profile.Slots.infinity, profile.Placed.infinity = 3, {}
+	Economy.add(p, "Energy", 2e15, "preview")
+	for _, key in ipairs({ "Upgrades", "Systems", "Slots", "Placed" }) do PlayerService.sync(p, key) end
+end)
+SIM.advance(1)
+SIM.click(gui.Panels.Root.CapsuleUI:FindFirstChild("Capsule_extreme", true))
+SIM.advance(1)
+shot("Capsules_extreme")
+SIM.click(gui.Panels.Root.CapsuleUI:FindFirstChild("Open10", true))
+SIM.advance(5)
+shot("capsule_result_x10")
 SIM.assertNoErrors("volcado")
 local f = assert(io.open(SIM_ROOT .. "/tools/sim/data/ui_dump.json", "w"))
 f:write(SIM.jsonEncode(shots))

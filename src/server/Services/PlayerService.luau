@@ -241,7 +241,16 @@ function PlayerService.Init(services)
 	end)
 
 	Net.handle("UpdateSetting", { Args = { { "string", Max = 32 }, { "boolean" } }, Cooldown = 0.1 }, function(player, key, value)
-		if Config.DefaultSettings[key] == nil then return false, "Ajuste desconocido." end
+		if type(Config.DefaultSettings[key]) ~= "boolean" then return false, "Ajuste desconocido." end
+		local profile = PlayerService.profile(player)
+		profile.Settings[key] = value
+		PlayerService.sync(player, "Settings", key)
+		return true
+	end)
+
+	-- volumen de musica y de efectos (porcentaje 0-100)
+	Net.handle("UpdateVolume", { Args = { { "string", Max = 32 }, { "integer", Min = 0, Max = 100 } }, Cooldown = 0.1 }, function(player, key, value)
+		if key ~= "MusicVolume" and key ~= "SfxVolume" then return false, "Ajuste desconocido." end
 		local profile = PlayerService.profile(player)
 		profile.Settings[key] = value
 		PlayerService.sync(player, "Settings", key)

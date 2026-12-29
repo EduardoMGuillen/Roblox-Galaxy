@@ -157,6 +157,24 @@ function PlanetVisual.build(planetId, variant, evolved, opts)
 			shell.Transparency = (variant == "shiny" or opts.Hologram) and 0.05 or 0.3
 		end
 		add(shell)
+		-- halo suave alrededor de la silueta (imagen con el centro transparente; el propio planeta tapa
+		-- la parte central). No se dibuja en ViewportFrames.
+		if not lite and Assets.image("rim") ~= "" then
+			local halo = Instance.new("BillboardGui")
+			halo.Name = "Halo"
+			halo.Size = UDim2.fromScale(radius * 2.5, radius * 2.5)
+			halo.LightInfluence = 0
+			halo.MaxDistance = opts.Distant and 8000 or 2500
+			halo.Parent = body
+			local image = Instance.new("ImageLabel")
+			image.Name = "Rim"
+			image.BackgroundTransparency = 1
+			image.Size = UDim2.fromScale(1, 1)
+			image.Image = Assets.image("rim")
+			image.ImageColor3 = atmosphereColor
+			image.ImageTransparency = opts.Distant and 0.55 or 0.35
+			image.Parent = halo
+		end
 	end
 
 	-- relieve rocoso

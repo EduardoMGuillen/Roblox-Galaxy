@@ -29,6 +29,7 @@ local ORDER = {
 	"DataService", "PlayerService", "UniverseService", "DiscoveryService", "InventoryService", "MissionService",
 	"EventService", "ProductionService", "EconomyService", "CapsuleService", "PlanetPlacementService",
 	"UpgradeService", "GalaxyService", "RebirthService", "TradingService", "LeaderboardService", "CosmeticService",
+	"AdminService",
 }
 
 local services = {}

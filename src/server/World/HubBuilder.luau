@@ -192,55 +192,84 @@ local function buildCapsuleMachine(parent, def, cf)
 				{ Name = "CoilBand", Color = def.Color, Material = Enum.Material.Neon, CanCollide = false, Parent = model })
 		end
 	end
-	-- las maquinas superiores ganan aros exteriores
+	-- las maquinas superiores ganan aros exteriores que giran (los mueve el cliente)
 	if def.Order >= 4 then
-		Build.ring({ CFrame = at(0, 6, 0) * CFrame.Angles(math.rad(70), 0, 0), Radius = 5.6, Width = 0.3, Height = 0.3, Segments = 28 },
-			{ Color = def.Color, Material = Enum.Material.Neon, Parent = model })
+		Build.gyro({ CFrame = at(0, 6, 0) * CFrame.Angles(math.rad(70), 0, 0), Radius = 5.6, Color = def.Color, Speed = 0.5, Parent = model })
 	end
 	if def.Order >= 5 then
-		Build.ring({ CFrame = at(0, 6, 0) * CFrame.Angles(math.rad(70), math.rad(90), 0), Radius = 6.2, Width = 0.3, Height = 0.3, Segments = 28 },
-			{ Color = def.CoreColor, Material = Enum.Material.Neon, Parent = model })
+		Build.gyro({ CFrame = at(0, 6, 0) * CFrame.Angles(math.rad(70), math.rad(90), 0), Radius = 6.2, Color = def.CoreColor, Speed = -0.4,
+			Parent = model })
 	end
 	if def.Order >= 6 then
-		Build.ring({ CFrame = at(0, 6, 0), Radius = 6.8, Width = 0.3, Height = 0.3, Segments = 32 },
-			{ Color = C.White, Material = Enum.Material.Neon, Parent = model })
+		Build.gyro({ CFrame = at(0, 6, 0) * CFrame.Angles(math.rad(14), 0, 0), Radius = 6.8, Color = C.White, Speed = 0.7, Parent = model })
+	end
+	-- las tres capsulas finales llevan ademas corona de cristales y una columna de luz hacia el cielo
+	if def.Order >= 7 then
+		for i = 0, 5 do
+			local spike = cf * CFrame.new(0, 11.6, 0) * CFrame.Angles(0, i / 6 * math.pi * 2, 0) * CFrame.new(3, 1.1, 0)
+				* CFrame.Angles(0, 0, math.rad(-24))
+			Build.neon({ Name = "CrownSpike", Size = Vector3.new(0.45, 3 + (i % 2) * 1.3, 0.45), CFrame = spike,
+				Color = (i % 2 == 0) and def.Color or def.CoreColor, Transparency = 0.05, Parent = model })
+		end
+		Build.cylinder({ CFrame = at(0, 31, 0), Radius = 1.5, Height = 38 },
+			{ Name = "SkyBeam", Color = def.Color, Material = Enum.Material.Neon, Transparency = 0.8, CanCollide = false, CanQuery = false, Parent = model })
 	end
 
 	local screenCf = at(0, 2.6, -5.4) * CFrame.Angles(math.rad(-18), 0, 0)
 	Build.sign({ Name = "PriceScreen", CFrame = screenCf, Width = 6.4, Height = 3, Color = def.Color, Parent = model,
-		Text = def.Name .. "\n⚡ " .. Format.number(def.Price), Font = Enum.Font.GothamBold, TextColor = C.White, PixelsPerStud = 40 })
+		Text = def.Name .. "\n⚡ " .. Format.price(def.Price), Font = Enum.Font.GothamBold, TextColor = C.White, PixelsPerStud = 40 })
 	Build.prompt(base, "Abrir cápsulas", def.Name, "Capsule:" .. def.Id, 16)
 	model.PrimaryPart = base
 	model.Parent = parent
 	return model
 end
 
+-- Tres filas escalonadas de tres maquinas. X = centro de la fila, Front = borde delantero del piso.
+local STATION_BACK = -108
+local STATION_ROWS = {
+	{ X = -64, Front = -57, Top = 0.5, Spread = 27, Edge = C.Cyan },
+	{ X = -81, Front = -73, Top = 4, Spread = 28.5, Edge = C.Violet },
+	{ X = -99, Front = -91, Top = 8, Spread = 30, Edge = C.Gold },
+}
+
 local function buildCapsuleStation(parent)
 	local station = folder("CapsuleStation", parent)
-	Build.part({ Name = "Deck", Size = Vector3.new(46, 0.5, 92), CFrame = CFrame.new(-80, 0.25, 0), Color = C.HullLight,
-		Material = Enum.Material.Metal, Parent = station })
-	Build.neon({ Name = "DeckEdge", Size = Vector3.new(0.4, 0.2, 92), CFrame = CFrame.new(-57, 0.52, 0), Color = C.Cyan, Parent = station })
-	Build.part({ Name = "UpperDeck", Size = Vector3.new(16, 3.5, 92), CFrame = CFrame.new(-95, 1.75, 0), Color = C.Hull,
-		Material = Enum.Material.Metal, Parent = station })
-	Build.neon({ Name = "UpperEdge", Size = Vector3.new(0.4, 0.25, 92), CFrame = CFrame.new(-87, 3.55, 0), Color = C.Violet, Parent = station })
+	for index, row in ipairs(STATION_ROWS) do
+		local depth = row.Front - STATION_BACK
+		Build.part({ Name = "Deck" .. index, Size = Vector3.new(depth, row.Top, 88), CFrame = CFrame.new(STATION_BACK + depth / 2, row.Top / 2, 0),
+			Color = (index % 2 == 1) and C.HullLight or C.Hull, Material = Enum.Material.Metal, Parent = station })
+		Build.neon({ Name = "DeckEdge", Size = Vector3.new(0.4, 0.25, 88), CFrame = CFrame.new(row.Front, row.Top + 0.04, 0), Color = row.Edge,
+			Parent = station })
+		-- escalones entre maquinas para subir caminando
+		local below = STATION_ROWS[index - 1]
+		if below then
+			local rise = (row.Top - below.Top) / 3
+			for _, z in ipairs({ -14, 14 }) do
+				for step = 1, 2 do
+					local top = below.Top + rise * step
+					local x = row.Front + (3 - step) * 1.6 - 0.8
+					Build.part({ Name = "Step", Size = Vector3.new(1.6, top, 9), CFrame = CFrame.new(x, top / 2, z), Color = C.Trim,
+						Material = Enum.Material.Metal, Parent = station })
+					Build.neon({ Name = "StepGlow", Size = Vector3.new(0.15, 0.12, 9), CFrame = CFrame.new(x + 0.75, top + 0.03, z), Color = row.Edge,
+						Parent = station })
+				end
+			end
+		end
+	end
 	-- pared trasera con franjas de luz
-	Build.part({ Name = "BackWall", Size = Vector3.new(3, 40, 96), CFrame = CFrame.new(-105, 20, 0), Color = C.Hull,
+	Build.part({ Name = "BackWall", Size = Vector3.new(3, 48, 84), CFrame = CFrame.new(STATION_BACK - 1.5, 24, 0), Color = C.Hull,
 		Material = Enum.Material.Metal, Parent = station })
 	for i = -4, 4 do
-		Build.neon({ Name = "WallStrip", Size = Vector3.new(0.3, 30, 0.6), CFrame = CFrame.new(-103.4, 20, i * 10.5),
+		Build.neon({ Name = "WallStrip", Size = Vector3.new(0.3, 38, 0.6), CFrame = CFrame.new(STATION_BACK + 0.1, 24, i * 9.8),
 			Color = (i % 2 == 0) and C.Cyan or C.Violet, Transparency = 0.2, Parent = station })
 	end
-	Build.sign({ Name = "StationSign", CFrame = CFrame.lookAt(Vector3.new(-102.6, 31, 0), Vector3.new(0, 31, 0)), Width = 62, Height = 9,
+	Build.sign({ Name = "StationSign", CFrame = CFrame.lookAt(Vector3.new(STATION_BACK + 0.8, 39, 0), Vector3.new(0, 39, 0)), Width = 62, Height = 9,
 		Text = "CAPSULE STATION", Color = C.Cyan, Parent = station })
 
-	local positions = {
-		{ Vector3.new(-66, 0.5, -27), false }, { Vector3.new(-70, 0.5, 0), false }, { Vector3.new(-66, 0.5, 27), false },
-		{ Vector3.new(-94, 3.5, -30), true }, { Vector3.new(-96, 3.5, 0), true }, { Vector3.new(-94, 3.5, 30), true },
-	}
 	for index, def in ipairs(Defs.Capsules.List) do
-		local slot = positions[index]
-		local pos = slot[1]
-		buildCapsuleMachine(station, def, facing(pos, CENTER))
+		local row = STATION_ROWS[math.floor((index - 1) / 3) + 1]
+		local column = (index - 1) % 3 - 1
+		buildCapsuleMachine(station, def, facing(Vector3.new(row.X, row.Top, column * row.Spread), CENTER))
 	end
 end
 

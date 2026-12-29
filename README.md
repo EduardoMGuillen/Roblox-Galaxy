@@ -24,17 +24,18 @@ universo; se cambia en `Config.World.PlotCount`).
 
 | Área | Contenido |
 |---|---|
-| **Cosmic Hub** | Núcleo holográfico, Capsule Station (6 máquinas), Galactic Market, Leaderboard, Portal Room, Event Terminal, tableros de probabilidades, skyline y planetas lejanos |
-| **Universo personal** | Parcela por jugador con plataforma de observación, estrella central, 8 órbitas por sistema, planetas que orbitan y rotan, terminales, tableros de producción y portal de regreso |
+| **Cosmic Hub** | Núcleo holográfico, Capsule Station (9 máquinas en tres filas escalonadas), Galactic Market, Leaderboard, Portal Room, Event Terminal, tableros de probabilidades, skyline y planetas lejanos |
+| **Universo personal** | Parcela por jugador con plataforma de observación, estrella central, 8 órbitas por sistema, planetas que orbitan y rotan (iluminados por su estrella), terminales, tableros de producción y portal de regreso |
+| **Sistemas a la vista** | El sistema activo ocupa el centro y los demás se ven en miniatura al fondo del universo, con su estrella, órbitas y planetas girando; los bloqueados aparecen como silueta. Tocar uno permite viajar a él. Botón **Sistemas** en el HUD (con aviso cuando hay uno listo para desbloquear) y **vista de galaxia** en la cámara |
 | **5 sistemas** | Solar, Nebula, Void (núcleo de gravedad), Celestial (adornos dorados) e Infinity (portales), cada uno con tema, multiplicador, requisitos y colección |
-| **25 planetas** | Los 15 del manual con su rareza, tipo y producción de referencia, más 10 complementarios (lunas y mundos avanzados); 7 rarezas |
+| **34 planetas** | Los 15 del manual con su rareza, tipo y producción de referencia, 10 complementarios (lunas y mundos avanzados) y 9 de las cápsulas finales; 7 rarezas |
 | **Variantes** | Shiny, Golden, Rainbow y Cosmic, independientes de la rareza |
-| **6 cápsulas** | Starter → Infinity, compradas solo con Energy, con probabilidades reales visibles y tirada en servidor; apertura x1/x3/x10 |
+| **9 cápsulas** | Starter → Infinity y, para el final del juego, Void (5B), Titan (750B) y Extreme (80T); compradas solo con Energy, con probabilidades reales visibles y tirada en servidor; apertura x1/x3/x10 |
 | **Economía** | Producción pasiva con desglose, 12 sinergias por sistema, 10 mejoras (Energy y Cosmic Cores), ganancias sin conexión con tope |
 | **Progresión** | Desbloqueo de sistemas, slots orbitales, evolución a forma Prime, Galactic Ascension, colecciones con recompensa, 3 descubrimientos secretos con pistas |
 | **Social** | Trading con doble confirmación, visitas de solo lectura, 5 clasificaciones persistentes |
 | **Retención** | Misiones diarias y semanales, 4 eventos cósmicos con calendario de servidor (Meteor Shower, Solar Eclipse, Supernova, Cosmic Storm), tutorial |
-| **Interfaz** | HUD + 14 paneles (inventario, cápsulas, sistemas, mejoras, ascensión, trading, misiones, colección, estadísticas, tienda cosmética, teleport, ranking, evento, ajustes), escalado para móvil |
+| **Interfaz** | HUD + 14 paneles, más uno de admin (inventario, cápsulas, sistemas, mejoras, ascensión, trading, misiones, colección, estadísticas, tienda cosmética, teleport, ranking, evento, ajustes), escalado para móvil |
 | **Persistencia** | DataStore con candado de sesión, reintentos, autosave, versionado y carga segura |
 
 ## Estructura del proyecto
@@ -55,7 +56,7 @@ src/server/                  -> ServerScriptService.Server
   Net.luau                   Remotes con validación de tipos, rangos y límites de frecuencia
   Services/                  Data, Player, Economy, Capsule, Inventory, PlanetPlacement,
                              Production, Upgrade, Rebirth, Galaxy, Trading, Event, Mission,
-                             Universe, Discovery, Leaderboard, Cosmetic
+                             Universe, Discovery, Leaderboard, Cosmetic, Admin
   World/                     Environment, HubBuilder, UniverseBuilder
 src/client/                  -> StarterPlayerScripts.Client
   Main.client.luau           Arranque del cliente
@@ -89,6 +90,17 @@ Todo es configurable sin tocar lógica:
 Después de editar: `python3 tools/build.py` regenera `PlanetCollector.rbxlx`.
 Con [Rojo](https://rojo.space) instalado también funciona `rojo serve` / `rojo build`.
 
+## Panel de admin
+
+El dueño del juego ve un botón **🛡️ Admin** arriba a la derecha. Desde ahí elige un jugador conectado,
+la moneda (Energy, Cosmic Cores o Stardust) y la cantidad (`500`, `25K`, `5B`, `80T`…).
+
+- Es admin quien publicó el juego (o el dueño del grupo, si es de un grupo). Para dar permiso a otra
+  persona, añade su UserId a `Config.AdminUserIds` en `src/shared/Config.luau`.
+- Dentro de Studio cualquiera es admin, para poder probarlo.
+- El permiso lo comprueba el servidor (`AdminService`) en cada entrega. Lo regalado no cuenta para el
+  ranking ni para las misiones.
+
 ## Pruebas
 
 No hace falta Studio para ejecutar las pruebas automáticas:
@@ -96,6 +108,9 @@ No hace falta Studio para ejecutar las pruebas automáticas:
 ```
 python3 tools/sim/run.py
 ```
+
+Necesita la librería de Lua 5.4: en Linux el paquete `liblua5.4-0`; en Windows, `lua54.dll` de 64 bits
+(LuaBinaries) en la carpeta `.tools/` o en el PATH.
 
 `tools/sim` es un simulador del runtime de Roblox (sobre la librería Lua 5.4 del sistema) que
 ejecuta el código real del juego —servidor y uno o varios clientes— y valida cada clase, propiedad,
@@ -108,6 +123,7 @@ método, evento y enum contra el volcado oficial de la API de Roblox.
 | `03_server_progression` | Desbloqueo de sistemas, secretos, evolución, misiones, trading (rechazo, oferta modificada, doble confirmación, desconexión), visitas de solo lectura, ascensión (requisitos, reinicio y conservación), eventos, meteoritos, leaderboard |
 | `04_client` | Arranque del cliente, HUD, los 14 paneles, apertura de cápsula con animación y salto, colocación por interfaz, render y animación orbital, vista orbital, clic en planeta, ajustes, todos los ProximityPrompts |
 | `05_client_social` | Dos clientes: trading completo por interfaz, visita e inspección, salida del propietario, los cinco temas de sistema, tienda, misiones, colección, ascensión con doble confirmación, meteoritos |
+| `06_admin_endgame` | Panel de admin (solo el dueño, cantidades inválidas, entrega), cápsulas Void/Titan/Extreme, apertura x3 y «Abrir otra», jugadores con UserId negativo (Clients and Servers) |
 
 Herramientas extra:
 

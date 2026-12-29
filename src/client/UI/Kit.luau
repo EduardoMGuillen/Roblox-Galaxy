@@ -1,6 +1,7 @@
 -- Kit: componentes de interfaz reutilizables (paneles holograficos, botones, listas, tarjetas de planeta).
 -- Toda la interfaz se genera por codigo para que el proyecto se pueda construir sin Studio.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -168,18 +169,24 @@ function Kit.button(parent, text, style, opts, onClick)
 	local scale = Instance.new("UIScale")
 	scale.Parent = b
 	applyProps(b, opts.Props)
+	-- respuesta suave al pasar el raton y al pulsar (en vez de saltos bruscos de tamaño)
+	local hovering = false
 	b.MouseEnter:Connect(function()
-		if not b:GetAttribute("Disabled") then stroke.Thickness = 2.5 end
+		if b:GetAttribute("Disabled") then return end
+		hovering = true
+		stroke.Thickness = 2.5
+		Kit.tween(scale, 0.12, { Scale = 1.03 })
 	end)
 	b.MouseLeave:Connect(function()
+		hovering = false
 		stroke.Thickness = 1.5
-		scale.Scale = 1
+		Kit.tween(scale, 0.12, { Scale = 1 })
 	end)
 	b.MouseButton1Down:Connect(function()
-		if not b:GetAttribute("Disabled") then scale.Scale = 0.95 end
+		if not b:GetAttribute("Disabled") then Kit.tween(scale, 0.06, { Scale = 0.95 }) end
 	end)
 	b.MouseButton1Up:Connect(function()
-		scale.Scale = 1
+		Kit.tween(scale, 0.14, { Scale = hovering and 1.03 or 1 }, Enum.EasingStyle.Back)
 	end)
 	b.Activated:Connect(function()
 		if b:GetAttribute("Disabled") then return end
@@ -284,13 +291,85 @@ function Kit.progress(parent, opts)
 	Kit.stroke(back, opts.Color or C.Cyan, 1, 0.5)
 	local fill = Kit.box(back, opts.Color or C.Cyan, 0, { Size = UDim2.fromScale(0, 1), Name = "Fill" }, 8)
 	local text = Kit.label(back, "", { Size = UDim2.fromScale(1, 1), TextSize = 12, AlignX = Enum.TextXAlignment.Center, Stroke = true })
+	local shown = false
 	local function set(fraction, caption)
 		fraction = math.clamp(fraction, 0, 1)
-		fill.Size = UDim2.fromScale(fraction, 1)
+		if shown then
+			Kit.tween(fill, 0.25, { Size = UDim2.fromScale(fraction, 1) })
+		else
+			fill.Size = UDim2.fromScale(fraction, 1)
+			shown = true
+		end
 		fill.Visible = fraction > 0.001
 		text.Text = caption or ""
 	end
 	return back, set
+end
+
+---------------------------------------------------------------- campo de texto
+-- opts: Name, Size, Position, Placeholder, TextSize. Devuelve el TextBox.
+function Kit.input(parent, opts)
+	opts = opts or {}
+	local box = Instance.new("TextBox")
+	box.Name = opts.Name or "Input"
+	box.BackgroundColor3 = C.Dark
+	box.BackgroundTransparency = 0.2
+	box.BorderSizePixel = 0
+	box.ClearTextOnFocus = false
+	box.Font = F.Bold
+	box.Text = ""
+	box.PlaceholderText = opts.Placeholder or ""
+	box.PlaceholderColor3 = C.TextDim
+	box.TextColor3 = C.Text
+	box.TextSize = opts.TextSize or 17
+	box.Size = opts.Size or UDim2.new(1, 0, 0, 42)
+	if opts.Position then box.Position = opts.Position end
+	Kit.corner(box, 10)
+	local stroke = Kit.stroke(box, C.Cyan, 1.5, 0.45)
+	box.Focused:Connect(function()
+		Kit.tween(stroke, 0.15, { Transparency = 0, Thickness = 2.5 })
+	end)
+	box.FocusLost:Connect(function()
+		Kit.tween(stroke, 0.15, { Transparency = 0.45, Thickness = 1.5 })
+	end)
+	box.Parent = parent
+	return box
+end
+
+---------------------------------------------------------------- capsula dibujada
+-- Media capsula: un recorte con la pildora completa dentro, para poder separar las dos mitades
+local function capsuleHalf(parent, def, isTop)
+	local clip = Kit.frame(parent, { Name = isTop and "Top" or "Bottom", Size = UDim2.fromScale(1, 0.5), ClipsDescendants = true,
+		Position = UDim2.fromScale(0, isTop and 0 or 0.5) })
+	local pill = Kit.box(clip, Color3.new(1, 1, 1), 0, { Size = UDim2.fromScale(1, 2), Position = UDim2.fromScale(0, isTop and 0 or -1) }, 200)
+	if isTop then
+		Kit.gradient(pill, Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 165, 205), 90)
+	else
+		Kit.gradient(pill, def.CoreColor, def.Color, 90)
+	end
+	-- reflejo vertical del cristal
+	Kit.box(pill, Color3.new(1, 1, 1), 0.55, { Name = "Shine", Size = UDim2.fromScale(0.12, 0.62), Position = UDim2.fromScale(0.17, 0.19) }, 200)
+	return clip
+end
+
+-- Dibuja la capsula de `def` (CapsuleDefinitions). Las mitades y la banda se llaman Top, Bottom y Band.
+function Kit.capsule(parent, def, props)
+	local holder = Kit.frame(parent, props)
+	capsuleHalf(holder, def, true)
+	capsuleHalf(holder, def, false)
+	local band = Kit.box(holder, def.CoreColor, 0, { Name = "Band", Size = UDim2.fromScale(1.08, 0.1), Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5) }, 200)
+	Kit.stroke(band, Color3.new(1, 1, 1), 1, 0.25)
+	return holder
+end
+
+-- Flotacion suave e infinita arriba y abajo
+function Kit.bob(inst, distance, seconds)
+	local p = inst.Position
+	local tween = TweenService:Create(inst, TweenInfo.new(seconds or 1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Position = UDim2.new(p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset - distance) })
+	tween:Play()
+	return tween
 end
 
 ---------------------------------------------------------------- interruptor
@@ -356,6 +435,32 @@ function Kit.viewport(parent, planetId, variant, evolved, props)
 	return v
 end
 
+-- Hace girar el planeta de un viewport hasta que se destruya (o se llame a la funcion devuelta).
+-- Solo para el planeta protagonista: redibujar decenas de ViewportFrames por fotograma es caro.
+function Kit.spin(view, speed)
+	local model = view:FindFirstChildOfClass("Model")
+	if not model then return function() end end
+	local base = model:GetPivot()
+	local angle = 0
+	local conn
+	local function stop()
+		if conn then
+			conn:Disconnect()
+			conn = nil
+		end
+	end
+	conn = RunService.Heartbeat:Connect(function(dt)
+		if not model.Parent then
+			stop()
+			return
+		end
+		angle = (angle + dt * (speed or 0.7)) % (math.pi * 2)
+		model:PivotTo(base * CFrame.Angles(0, angle, 0))
+	end)
+	view.Destroying:Connect(stop)
+	return stop
+end
+
 -- Tarjeta de planeta. data = { Id, V, E, L, Placed, Silhouette }. opts: Size, OnClick, ShowRate
 function Kit.planetCard(parent, data, opts)
 	opts = opts or {}
@@ -407,11 +512,21 @@ function Kit.planetCard(parent, data, opts)
 			opts.OnClick(card)
 		end)
 	end
+	-- al pasar por encima: la tarjeta se ilumina y su planeta gira
+	local stopSpin = nil
 	card.MouseEnter:Connect(function()
-		card.BackgroundColor3 = C.RowHover
+		Kit.tween(card, 0.12, { BackgroundColor3 = C.RowHover })
+		Kit.tween(stroke, 0.12, { Thickness = 3 })
+		if stopSpin then stopSpin() end
+		stopSpin = Kit.spin(view, 1.6)
 	end)
 	card.MouseLeave:Connect(function()
-		card.BackgroundColor3 = C.Row
+		Kit.tween(card, 0.12, { BackgroundColor3 = C.Row })
+		Kit.tween(stroke, 0.12, { Thickness = 1.5 })
+		if stopSpin then
+			stopSpin()
+			stopSpin = nil
+		end
 	end)
 	card.Parent = parent
 	return card

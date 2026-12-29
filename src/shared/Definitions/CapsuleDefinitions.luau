@@ -52,6 +52,28 @@ local LIST = {
 			mythic = { "paradox", "infinitum", "aurelia", "singularity" },
 			secret = { "cryostar", "volcanis", "zenith" } },
 	},
+	-- tercera fila de la Capsule Station: metas largas para quien ya tiene el Infinity System
+	{
+		Id = "void", Name = "Void Capsule", Price = 5e9, RequiresSystem = "infinity",
+		Description = "Más allá del infinito: mundos nacidos en el vacío.",
+		Color = rgb(125, 45, 235), CoreColor = rgb(215, 130, 255),
+		Odds = { mythic = 92, secret = 8 },
+		Pools = { mythic = { "abyssal", "nihilus" }, secret = { "oblivion" } },
+	},
+	{
+		Id = "titan", Name = "Titan Capsule", Price = 750e9, RequiresSystem = "infinity",
+		Description = "Mundos colosales forjados por titanes.",
+		Color = rgb(255, 140, 50), CoreColor = rgb(255, 215, 130),
+		Odds = { mythic = 94, secret = 6 },
+		Pools = { mythic = { "titanus", "colossus" }, secret = { "hyperion" } },
+	},
+	{
+		Id = "extreme", Name = "Extreme Capsule", Price = 80e12, RequiresSystem = "infinity",
+		Description = "La cápsula definitiva: el poder del origen del universo.",
+		Color = rgb(255, 45, 75), CoreColor = rgb(255, 235, 120),
+		Odds = { mythic = 96, secret = 4 },
+		Pools = { mythic = { "extremis", "omega" }, secret = { "genesis" } },
+	},
 }
 
 Capsules.List = LIST

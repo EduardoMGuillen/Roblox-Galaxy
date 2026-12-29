@@ -73,7 +73,7 @@ local LIST = {
 	{
 		Id = "infinity", Name = "Infinity System", Subtitle = "Endgame", Multiplier = 500,
 		Description = "Dimensiones superpuestas, portales múltiples y geometrías cósmicas imposibles pero legibles.",
-		Introduces = "Cápsula Infinity, secretos y objetivos finales.",
+		Introduces = "Cápsulas Infinity, Void, Titan y Extreme, secretos y objetivos finales.",
 		SlotCosts = slotCosts(300000), FreeSlots = 3,
 		Unlock = {
 			{ Type = "Energy", Amount = 250000000000 },

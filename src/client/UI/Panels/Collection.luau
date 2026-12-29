@@ -38,6 +38,7 @@ return function(ctx, parent)
 		local discovered = data.Discovered[def.Id] == true
 		local rarity = Defs.Rarities.ById[def.Rarity]
 		local view = Kit.viewport(sideBody, def.Id, "none", false, { Size = UDim2.new(1, 0, 0, 150) })
+		Kit.spin(view)
 		if not discovered then
 			view.ImageColor3 = Color3.new(0, 0, 0)
 			view.ImageTransparency = 0.2

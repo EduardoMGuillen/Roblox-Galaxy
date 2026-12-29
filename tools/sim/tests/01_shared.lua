@@ -43,7 +43,30 @@ SIM.run("server", function()
 			assert(Defs.Planets.ElementNames[e], def.Id .. ": elemento sin nombre " .. e)
 		end
 	end
-	assert(#Defs.Planets.List == 25, "se esperaban 25 planetas")
+	assert(#Defs.Planets.List == 34, "se esperaban 34 planetas")
+	-- las capsulas finales: orden, precios y que no cambien los requisitos de coleccion que ya existian
+	local prices = { void = 5e9, titan = 750e9, extreme = 80e12 }
+	for index, id in ipairs({ "starter", "solar", "nebula", "galaxy", "cosmic", "infinity", "void", "titan", "extreme" }) do
+		local cap = Defs.Capsules.List[index]
+		assert(cap.Id == id and cap.Name:match(" Capsule$"), "orden o nombre de capsula: " .. cap.Id)
+		if prices[id] then assert(cap.Price == prices[id], "precio de " .. id) end
+	end
+	assert(#Defs.Planets.collectionOf("infinity") == 2, "la coleccion Infinity no debe exigir planetas Endgame")
+	local veteran = Profile.default(0)
+	for _, def in ipairs(Defs.Planets.List) do
+		if def.Rarity ~= "secret" and not def.Endgame then veteran.Discovered[def.Id] = true end
+	end
+	assert(Progression.allNonSecretDiscovered(veteran), "Zenith no debe exigir planetas Endgame")
+	-- vender lo obtenido nunca compensa el precio de la capsula
+	for _, cap in ipairs(Defs.Capsules.List) do
+		local expected = 0
+		for rarity, pct in pairs(cap.Odds) do
+			for _, pid in ipairs(cap.Pools[rarity]) do
+				expected = expected + pct / 100 / #cap.Pools[rarity] * Progression.sellValue({ Id = pid, V = "none", E = false })
+			end
+		end
+		assert(expected < cap.Price * 0.3, cap.Id .. ": vender devuelve demasiado")
+	end
 	-- valores del manual
 	local expect = { terra = 10, rocanox = 12, dunaris = 20, glaciera = 22, jovian = 35, inferno = 40, amethyst = 42,
 		aureon = 60, nebulon = 70, shadowra = 100, quantum = 110, singularity = 150, cryostar = 200, volcanis = 220, zenith = 250 }
@@ -110,6 +133,12 @@ SIM.run("server", function()
 	assert(Format.number(1240000) == "1.24M", Format.number(1240000))
 	assert(Format.number(12500) == "12.5K" and Format.number(999) == "999" and Format.number(0) == "0")
 	assert(Format.number(1e18) == "1.00Qi", Format.number(1e18))
+	assert(Format.price(5e9) == "5B" and Format.price(750e9) == "750B" and Format.price(80e12) == "80T" and Format.price(1500) == "1.5K"
+		and Format.price(100) == "100" and Format.price(10000) == "10K")
+	assert(Format.parse("80T") == 80e12 and Format.parse("5b") == 5e9 and Format.parse("1,5 M") == 1500000 and Format.parse("2,000") == 2000
+		and Format.parse("1,234,567") == 1234567 and Format.parse("25") == 25)
+	assert(Format.parse("") == nil and Format.parse("hola") == nil and Format.parse("-5") == nil and Format.parse("5X") == nil
+		and Format.parse("1.2.3") == nil)
 	assert(Format.commas(1234567) == "1,234,567")
 	assert(Format.percent(0.125) == "12.5%" and Format.percent(0.5) == "50%" and Format.percent(0.001) == "0.10%", Format.percent(0.001))
 	assert(Format.duration(3725) == "1h 02m" and Format.clock(754) == "12:34")

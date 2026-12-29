@@ -33,6 +33,36 @@ function Format.number(n)
 	return out
 end
 
+-- Precio redondo sin ceros sobrantes: 5e9 -> "5B", 1500 -> "1.5K"
+function Format.price(n)
+	local text = Format.number(n)
+	local digits, suffix = string.match(text, "^(%-?%d+%.%d-)0*(%a*)$")
+	if not digits then return text end
+	return (string.gsub(digits, "%.$", "")) .. suffix
+end
+
+-- Lee una cantidad escrita por una persona: "80T" -> 8e13, "1,5 M" -> 1500000, "2,000" -> 2000.
+-- Devuelve nil si no se entiende.
+function Format.parse(text)
+	if type(text) ~= "string" then return nil end
+	local clean = string.gsub(text, "%s", "")
+	local digits, suffix = string.match(clean, "^([%d%.,]+)(%a*)$")
+	if not digits then return nil end
+	if string.match(digits, "^%d%d?%d?,%d%d%d$") or string.match(digits, "^%d%d?%d?,%d%d%d,[%d,]+$") then
+		digits = string.gsub(digits, ",", "")
+	else
+		digits = string.gsub(digits, ",", ".")
+	end
+	local value = tonumber(digits)
+	if not value then return nil end
+	for index, name in ipairs(SUFFIXES) do
+		if string.lower(name) == string.lower(suffix) then
+			return value * 1000 ^ (index - 1)
+		end
+	end
+	return nil
+end
+
 function Format.rate(n)
 	return Format.number(n) .. "/s"
 end

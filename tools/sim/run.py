@@ -6,6 +6,7 @@
 """
 import ctypes
 import ctypes.util
+from concurrent.futures import ThreadPoolExecutor
 import glob
 import os
 import subprocess
@@ -15,7 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def load_lua():
-    for name in ("liblua5.4.so.0", "liblua5.4.so", ctypes.util.find_library("lua5.4") or ""):
+    # En Windows: deja lua54.dll (LuaBinaries 5.4, 64 bits) en .tools/ o en el PATH
+    local_dll = os.path.join(ROOT, ".tools", "lua54.dll")
+    for name in ("liblua5.4.so.0", "liblua5.4.so", ctypes.util.find_library("lua5.4") or "",
+                 local_dll if os.path.exists(local_dll) else "", ctypes.util.find_library("lua54") or ""):
         if not name:
             continue
         try:
@@ -71,10 +75,18 @@ def main():
     subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "build.py"), "--tree-only"])
     tests = args or sorted(glob.glob(os.path.join(ROOT, "tools", "sim", "tests", "*.lua")))
     failed = 0
-    for t in tests:
+
+    # cada prueba es un proceso independiente: se ejecutan a la vez (como mucho 4) y se imprimen en orden
+    def child(t):
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--child", t], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return r.returncode, r.stdout
+
+    pool = ThreadPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) - 1)))
+    for t, (rc, output) in zip(tests, pool.map(child, tests)):
         print("=== " + os.path.relpath(t, ROOT))
         sys.stdout.flush()
-        rc = subprocess.call([sys.executable, os.path.abspath(__file__), "--child", t])
+        sys.stdout.buffer.write(output)
+        sys.stdout.flush()
         if rc != 0:
             failed += 1
             print("    -> FALLO (codigo %d)" % rc)

@@ -26,7 +26,7 @@ local function locationOf(userId)
 end
 
 local function ownerFromLocation(location)
-	local userId = tonumber(string.match(location, "^u:(%d+)$"))
+	local userId = tonumber(string.match(location, "^u:(%-?%d+)$"))
 	return userId and Players:GetPlayerByUserId(userId) or nil
 end
 
@@ -37,16 +37,24 @@ function UniverseService.view(player)
 	if not session or not index then return nil end
 	local profile = session.Profile
 	local systemId = profile.ActiveSystem
-	local planets = {}
-	for slotKey, uid in pairs(profile.Placed[systemId] or {}) do
-		local inst = profile.Planets[uid]
-		if inst then
-			planets[slotKey] = { Id = inst.Id, V = inst.V, E = inst.E, Uid = uid }
+	local function planetsOf(sysId)
+		local out = {}
+		for slotKey, uid in pairs(profile.Placed[sysId] or {}) do
+			local inst = profile.Planets[uid]
+			if inst then
+				out[slotKey] = { Id = inst.Id, V = inst.V, E = inst.E, Uid = uid }
+			end
 		end
+		return out
 	end
-	local systems = {}
+	local planets = planetsOf(systemId)
+	-- todos los sistemas desbloqueados (el cliente dibuja el activo en el centro y los demas alrededor)
+	local systems, systemViews = {}, {}
 	for _, sysId in ipairs(Defs.Galaxy.Order) do
-		if profile.Systems[sysId] then table.insert(systems, sysId) end
+		if profile.Systems[sysId] then
+			table.insert(systems, sysId)
+			systemViews[sysId] = { Slots = profile.Slots[sysId] or 0, Planets = sysId == systemId and planets or planetsOf(sysId) }
+		end
 	end
 	local found, total = Progression.discoveryTotals(profile)
 	return {
@@ -57,6 +65,7 @@ function UniverseService.view(player)
 		System = systemId,
 		Slots = profile.Slots[systemId] or 0,
 		Planets = planets,
+		Systems = systemViews,
 		Cosmetics = { OrbitColor = profile.Cosmetics.Equipped.OrbitColor, StarAura = profile.Cosmetics.Equipped.StarAura },
 		Stats = { Rate = S.ProductionService.rate(player), Ascensions = profile.Ascensions, Discovered = found,
 			DiscoveredTotal = total, Systems = systems },
@@ -179,7 +188,7 @@ function UniverseService.Init(services)
 	end)
 
 	Net.handle("Teleport", { Args = { { "string", Max = 16 } }, Cooldown = 0.8 }, teleport)
-	Net.handle("VisitUniverse", { Args = { { "integer", Min = 1, Max = 1e15 } }, Cooldown = 0.8 }, visit)
+	Net.handle("VisitUniverse", { Args = { { "integer", Min = -1e15, Max = 1e15 } }, Cooldown = 0.8 }, visit)
 	Net.handle("GetUniverses", { NoProfile = true, Cooldown = 0.5 }, function()
 		local list = {}
 		for player in pairs(plotOf) do
